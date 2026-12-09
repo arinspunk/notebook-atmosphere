@@ -16,6 +16,7 @@ import { cleanCadernoSegments, facetSegments } from "../lib/text.ts";
 import type { PostView } from "../lib/types.ts";
 import { drawingHref } from "../router.ts";
 import { el, renderByline, renderSegments } from "./dom.ts";
+import { onSwipe } from "./swipe.ts";
 import { openViewer } from "./viewer.ts";
 
 export interface DrawingViewInput {
@@ -27,6 +28,8 @@ export interface DrawingViewInput {
   config: Config;
   i18n: I18n;
   now?: number;
+  /** The app's window, for the swipe (swipe-navigation); the document's by default. */
+  win?: Window;
 }
 
 
@@ -68,7 +71,10 @@ function renderImage(post: PostView, i18n: I18n): HTMLButtonElement | null {
 function renderNav(n: Neighbours, i18n: I18n): HTMLElement {
   const link = (to: Drawing | null, dir: "prev" | "next", label: "previous" | "next") =>
     to && el("a", { class: `pager__link pager__link--${dir}`, href: drawingHref(to.rkey), rel: dir }, el("span", { class: "pager__label" }, i18n.t(label)));
-  return el("nav", { class: "pager", "aria-label": i18n.t("navLabel") }, link(n.newer, "prev", "previous"), " ", link(n.older, "next", "next"));
+  // Between the arrows, the swipe hint, shown only in the bar on touch screens
+  // (pager.css). Hidden from screen readers, who cannot use the swipe.
+  const hint = el("span", { class: "pager__hint", "aria-hidden": "true" }, i18n.t("swipeHint"));
+  return el("nav", { class: "pager", "aria-label": i18n.t("navLabel") }, link(n.newer, "prev", "previous"), " ", hint, " ", link(n.older, "next", "next"));
 }
 
 /** Una respuesta: nombre, fecha y texto. Sin avatar, imágenes, embeds ni contadores. */
@@ -117,6 +123,8 @@ export interface DrawingShellInput {
   config: Config;
   i18n: I18n;
   now?: number;
+  /** The app's window, for the swipe (swipe-navigation); the document's by default. */
+  win?: Window;
 }
 
 export interface DrawingShell {
@@ -129,7 +137,7 @@ export interface DrawingShell {
 }
 
 /** Parte del catálogo, al momento; la de la red se rellena con `fill` o `fail`. */
-export function renderDrawingShell({ drawing, neighbours, config, i18n, now }: DrawingShellInput): DrawingShell {
+export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win = window }: DrawingShellInput): DrawingShell {
   const segments = cleanCadernoSegments(drawing.record);
   // Image slot if the record carries an image (decision 8): with the record's
   // proportion, through CSSOM; without one, post.css reserves a square.
@@ -155,6 +163,10 @@ export function renderDrawingShell({ drawing, neighbours, config, i18n, now }: D
   // not trap the fixed bar (page-navigation, decision 2); the replies go after
   // the sheet (reply-notes, decision 1).
   const element = el("div", { class: "drawing" }, el("div", { class: "drawing__sheet" }, sheet, nav));
+  // A swipe does what the arrow does, through the arrow itself: a missing
+  // link means nothing happens (swipe-navigation, decision 2).
+  const follow = (rel: "next" | "prev") => () => nav.querySelector<HTMLAnchorElement>(`a[rel=${rel}]`)?.click();
+  onSwipe(element, win, { toOlder: follow("next"), toNewer: follow("prev") });
 
   /** Sustituye el hueco por `node` (o lo quita si es `null`). */
   const replaceFigure = (node: HTMLElement | null) => {

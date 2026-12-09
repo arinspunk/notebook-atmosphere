@@ -24,6 +24,7 @@ import { closeViewer, isViewerState } from "../src/ui/viewer.ts";
 import { fakeImages, installDialogShim, nextPopState } from "./dialog-shim.ts";
 import { fakeMatchMedia, fakeViewTransitions } from "./view-transitions.ts";
 import { fakeIntersectionObservers } from "./intersection-observer.ts";
+import { swipe } from "./touch.ts";
 
 installDialogShim();
 
@@ -644,6 +645,77 @@ describe("notes stick on (notes-stick-bounce 1.2)", () => {
     await app.render();
     expect(root.querySelector(".replies")).not.toBeNull();
     expect(root.querySelector(".replies--sticking")).toBeNull();
+  });
+});
+
+describe("swipe between drawings (swipe-navigation 2.1)", () => {
+  let stop: (() => void) | undefined;
+  afterEach(() => {
+    stop?.();
+    closeViewer();
+    location.hash = "";
+  });
+
+  /**
+   * The app on the jsdom window (the viewer needs its document). jsdom does not
+   * follow a link on `click()`, so the test records which arrow was activated.
+   */
+  async function start(hash: string, { scale }: { scale?: number } = {}) {
+    location.hash = hash;
+    const win = scale === undefined ? window : (new Proxy(window, { get: (t, k) => (k === "visualViewport" ? { scale } : Reflect.get(t, k, t)) }) as Window);
+    const root = document.createElement("main");
+    document.body.append(root);
+    const activated: string[] = [];
+    root.addEventListener("click", (e) => {
+      const a = (e.target as Element).closest("a.pager__link");
+      if (a) activated.push(`${a.getAttribute("rel")} ${a.getAttribute("href")}`);
+    });
+    const app = startApp(root, { config: CONFIG, fetchFn: server({ catalog: threeDrawings }).fn, storage: null, now: () => NOW, preloadImage: () => {} }, win);
+    stop = () => {
+      app.stop();
+      root.remove();
+    };
+    await app.render();
+    const drawing = () => root.querySelector<HTMLElement>(".drawing")!;
+    return { root, drawing, activated };
+  }
+  const left = { x: 280, y: 300 };
+  const right = { x: 80, y: 300 };
+
+  test("Swipe right to left: activates Seguinte, to the older drawing", async () => {
+    const t = await start(`#/d/${NAIA.rkey}`);
+    swipe(t.drawing(), left, right);
+    expect(t.activated).toEqual([`next #/d/${VELLO}`]);
+  });
+
+  test("Swipe left to right: activates Anterior, to the newer drawing", async () => {
+    const t = await start(`#/d/${NAIA.rkey}`);
+    swipe(t.drawing(), right, left);
+    expect(t.activated).toEqual([`prev #/d/${LEON}`]);
+  });
+
+  test("No drawing in that direction: nothing happens", async () => {
+    const t = await start(`#/d/${LEON}`); // the newest
+    swipe(t.drawing(), right, left);
+    expect(t.activated).toEqual([]);
+    swipe(t.drawing(), left, right); // the other way still works
+    expect(t.activated).toEqual([`next #/d/${NAIA.rkey}`]);
+  });
+
+  test("Viewer open: a swipe across it does not change the drawing", async () => {
+    const t = await start(`#/d/${NAIA.rkey}`);
+    await vi.waitFor(() => expect(t.root.querySelector(".post__zoom")).not.toBeNull());
+    t.root.querySelector<HTMLButtonElement>(".post__zoom")!.click();
+    const viewer = document.querySelector("dialog.viewer")!;
+    expect(viewer).not.toBeNull();
+    swipe(viewer, left, right);
+    expect(t.activated).toEqual([]);
+  });
+
+  test("Page zoomed in: a sideways move does not change the drawing", async () => {
+    const t = await start(`#/d/${NAIA.rkey}`, { scale: 2 });
+    swipe(t.drawing(), left, right);
+    expect(t.activated).toEqual([]);
   });
 });
 
@@ -1401,7 +1473,22 @@ describe("pager in book order (page-navigation 2.1)", () => {
       expect(a.children).toHaveLength(1);
       expect(a.firstElementChild?.matches("span.pager__label")).toBe(true);
     }
-    expect(nav.textContent).toBe("Anterior Seguinte"); // reads without CSS
+    expect(nav.textContent).toBe("Anterior Passa a página deslizando o dedo Seguinte"); // reads without CSS
+  });
+
+  test("the swipe hint sits between the arrows, hidden from screen readers (swipe-navigation 2.1)", () => {
+    for (const [neighbours, before, after] of [
+      [{ older, newer }, "prev", "next"],
+      [{ older, newer: null }, null, "next"],
+      [{ older: null, newer }, "prev", null],
+    ] as const) {
+      const nav = pager(neighbours);
+      const hint = nav.querySelector(".pager__hint")!;
+      expect(hint.textContent).toBe("Passa a página deslizando o dedo");
+      expect(hint.getAttribute("aria-hidden")).toBe("true");
+      const rels = [...nav.children].map((c) => c.getAttribute("rel") ?? c.className);
+      expect(rels).toEqual([before, "pager__hint", after].filter(Boolean));
+    }
   });
 
   test("the index page has no pager", () => {

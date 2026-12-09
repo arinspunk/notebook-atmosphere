@@ -33,6 +33,8 @@ const GL = {
   navLabel: "Navegação entre desenhos",
   previous: "Anterior",
   next: "Seguinte",
+  /** In the bottom bar on touch screens: how to pass the page (swipe-navigation). */
+  swipeHint: "Passa a página deslizando o dedo",
   index: "Todos os desenhos",
   home: "Início",
   // Image viewer

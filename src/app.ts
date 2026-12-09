@@ -119,7 +119,7 @@ export function startApp(root: HTMLElement, deps: AppDeps, win: Window = window)
     const neighbours = findDrawing(drawings, rkey);
     if (!neighbours.current) return show(message("notFound", document.createTextNode(" "), el("a", { href: INDEX_HREF }, i18n.t("index"))));
 
-    const view = renderDrawingShell({ drawing: neighbours.current, neighbours, config, i18n, now: now() });
+    const view = renderDrawingShell({ drawing: neighbours.current, neighbours, config, i18n, now: now(), win });
     // The browser calls the update after capturing the old page. A prepared
     // drawing is filled by then (below), so the new sheet arrives with its
     // image (page-turn-transition, decision 4). Without a turn it runs at once.

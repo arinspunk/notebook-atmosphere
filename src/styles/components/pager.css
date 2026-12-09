@@ -53,6 +53,34 @@
 }
 
 /*
+ * The swipe hint (swipe-navigation, decision 3): hidden, except in the bar
+ * when the main pointer is a finger. There it takes the space between the
+ * arrows, which are drawn smaller; their boxes, and so the tappable areas and
+ * the bar's height, stay `--pager-arrow-size`. Two lines of hint fit in that
+ * height (a test checks it), so the bar never covers the end of the page.
+ */
+.pager__hint {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .pager__hint {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+    text-align: center;
+  }
+
+  .pager__link {
+    background-size: var(--pager-bar-icon-size);
+  }
+}
+
+/*
  * Beside the sheet. 39.25rem = --sheet-width + 2 × (--pager-arrow-size +
  * --pager-gap) + 2 × --space-4 (the page gutters); custom properties cannot
  * go in a media query, so a test checks this number against the tokens.
@@ -74,5 +102,10 @@
 
   .pager__link {
     pointer-events: auto;
+    background-size: contain; /* full size beside the sheet, also on touch screens */
+  }
+
+  .pager__hint {
+    display: none; /* the hint belongs to the bar */
   }
 }

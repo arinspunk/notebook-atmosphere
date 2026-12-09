@@ -313,6 +313,53 @@ describe("notes stick on (notes-stick-bounce 2.1)", () => {
   });
 });
 
+describe("swipe hint in the bar (swipe-navigation 3.1)", () => {
+  const css = readProjectFile("src/styles/components/pager.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const props = cssCustomProperties(themeCss);
+  const rem = (v: string) => {
+    const m = /^([\d.]+)rem$/.exec(v);
+    if (!m) throw new Error(`not in rem: ${v}`);
+    return Number(m[1]);
+  };
+  /** The body of the first rule for `selector` after `from` (an index in `css`). */
+  const rule = (selector: string, from = 0) => {
+    const i = css.indexOf(`${selector} {`, from);
+    expect(i, selector).toBeGreaterThan(-1);
+    return css.slice(i, css.indexOf("}", i));
+  };
+  const coarse = css.search(/@media\s*\(pointer:\s*coarse\)/);
+  const beside = css.search(/@media\s*\(width\s*>=/);
+
+  test("hidden by default, shown only with a coarse pointer, and hidden again beside the sheet", () => {
+    expect(rule(".pager__hint")).toMatch(/display:\s*none/);
+    expect(coarse).toBeGreaterThan(-1);
+    expect(beside).toBeGreaterThan(coarse); // later, so it wins on wide touch screens
+    expect(rule(".pager__hint", coarse)).toMatch(/display:\s*block/);
+    expect(rule(".pager__hint", beside)).toMatch(/display:\s*none/);
+  });
+
+  test("two lines of hint fit in the bar's arrow height", () => {
+    const hint = rule(".pager__hint", coarse);
+    const size = /font-size:\s*var\(--([\w-]+)\)/.exec(hint)![1]!;
+    const lineHeight = /line-height:\s*var\(--([\w-]+)\)/.exec(hint)![1]!;
+    const twoLines = 2 * rem(resolveToken(props, size)) * Number(resolveToken(props, lineHeight));
+    expect(twoLines).toBeLessThanOrEqual(rem(resolveToken(props, "pager-arrow-size")));
+  });
+
+  test("the arrows are drawn smaller but their boxes keep at least 44 px", () => {
+    expect(rule(".pager__link", coarse)).toMatch(/background-size:\s*var\(--pager-bar-icon-size\)/);
+    expect(rule(".pager__link", coarse)).not.toMatch(/(inline|block)-size|width|height/);
+    expect(rem(resolveToken(props, "pager-bar-icon-size"))).toBeLessThan(rem(resolveToken(props, "pager-arrow-size")));
+    expect(rem(resolveToken(props, "pager-arrow-size")) * 16).toBeGreaterThanOrEqual(44);
+  });
+
+  test("the hint uses a text colour, never the decorative accent", () => {
+    const hint = rule(".pager__hint", coarse);
+    expect(hint).toMatch(/color:\s*var\(--color-text(-muted)?\)/);
+    expect(hint).not.toContain("--color-accent");
+  });
+});
+
 describe("pager breakpoint (page-navigation 3.2)", () => {
   const rem = (props: Map<string, string>, name: string) => {
     const v = resolveToken(props, name);
