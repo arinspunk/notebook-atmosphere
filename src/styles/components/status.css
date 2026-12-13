@@ -1,7 +1,18 @@
 /* Bloque `status`: cargando, error, vacío o no encontrado. */
 
+/*
+ * A slip of paper, so the text never sits over the background drawings
+ * (page-background-drawings, decision 4). Inside the sheet, which is paper
+ * already, post.css takes the slip away.
+ */
 .status {
+  inline-size: fit-content;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-note);
   color: var(--color-text-muted);
+  rotate: -1deg;
 }
 
 .status--error {

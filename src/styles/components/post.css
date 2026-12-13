@@ -81,3 +81,14 @@
   line-height: var(--line-height-normal);
   text-align: end;
 }
+
+/*
+ * A status message inside the sheet (a drawing that fails to load) is
+ * already on paper: no slip of its own (status.css, page-background-drawings).
+ */
+.post .status {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  rotate: none;
+}

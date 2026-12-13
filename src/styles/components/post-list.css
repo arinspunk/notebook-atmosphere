@@ -1,5 +1,16 @@
 /* Bloque `post-list`: el índice. */
 
+/*
+ * On a sheet of paper, without rings, so the text never sits over the
+ * background drawings (page-background-drawings, decision 4).
+ */
+.post-list {
+  padding: var(--space-2) var(--sheet-padding);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sheet);
+}
+
 .post-list__items {
   list-style: none;
   padding: 0;

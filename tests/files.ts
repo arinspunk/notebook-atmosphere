@@ -13,6 +13,11 @@ export function readProjectFile(path: string): string {
   return readFileSync(new URL(path, ROOT), "utf8");
 }
 
+/** Bytes of a binary file, with the path relative to the project root. */
+export function readProjectBytes(path: string): Uint8Array {
+  return readFileSync(new URL(path, ROOT));
+}
+
 /** Ficheros `.css` de una carpeta del proyecto: ruta relativa → contenido. */
 export function readCssDir(dir: string): Record<string, string> {
   const base = new URL(dir.endsWith("/") ? dir : `${dir}/`, ROOT);

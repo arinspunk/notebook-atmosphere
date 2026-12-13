@@ -63,10 +63,15 @@ function contrastProblems(css: string): string[] {
   return out;
 }
 
-/** Declaraciones de texto o foco que usan el acento decorativo. */
+/** Decorative colours: never for text or focus (the accent, and page-background-drawings' drawings). */
+const DECORATIVE = ["color-accent", "color-bg-drawings"];
+
+/** Declaraciones de texto o foco que usan un color decorativo. */
 function accentAsText(css: string): string[] {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  return [...clean.matchAll(/(?:^|[;{\s])((?:color|outline|outline-color|text-decoration-color|caret-color)\s*:[^;}]*var\(--color-accent\))/g)].map((m) => m[1]!.trim());
+  const tokens = DECORATIVE.join("|");
+  const re = new RegExp(`(?:^|[;{\\s])((?:color|outline|outline-color|text-decoration-color|caret-color)\\s*:[^;}]*var\\(--(?:${tokens})\\))`, "g");
+  return [...clean.matchAll(re)].map((m) => m[1]!.trim());
 }
 
 describe("contraste de los tokens de color", () => {
@@ -88,6 +93,17 @@ describe("contraste de los tokens de color", () => {
     expect(() => contrastProblems(themeCss.replace(/--color-note-4-ink:[^;]+;/, ""))).toThrow(/color-note-4-ink/);
   });
 
+  test("the header's ink keeps 4.5:1 over the background drawings (page-background-drawings, decision 4)", () => {
+    const inkOnDrawings = (css: string) => {
+      const props = cssCustomProperties(css);
+      return contrastRatio(resolveToken(props, "color-ink"), resolveToken(props, "color-bg-drawings"));
+    };
+    expect(inkOnDrawings(themeCss)).toBeGreaterThanOrEqual(4.5);
+    const darker = themeCss.replace(/--color-bg-drawings:[^;]+;/, "--color-bg-drawings: #a05050;");
+    expect(darker).not.toBe(themeCss);
+    expect(inkOnDrawings(darker)).toBeLessThan(4.5);
+  });
+
   test("falla si un texto o el foco pasan al acento decorativo", () => {
     expect(contrastProblems(themeCss.replace("--color-link: var(--color-ink);", "--color-link: var(--color-accent);"))).toEqual([
       expect.stringMatching(/^--color-link sobre --color-surface/),
@@ -96,15 +112,19 @@ describe("contraste de los tokens de color", () => {
     expect(contrastProblems(themeCss.replace("--color-focus: var(--color-ink);", "--color-focus: var(--color-accent);"))).toHaveLength(2);
   });
 
-  test("ningún componente ni base.css usa el acento para texto o foco", () => {
+  test("ningún componente ni base.css ni layout.css usa un color decorativo para texto o foco", () => {
     const components = readCssDir("src/styles/components");
     expect(Object.keys(components).length).toBeGreaterThan(0);
-    for (const [file, css] of Object.entries({ "base.css": baseCss, ...components })) {
+    const layoutCss = readProjectFile("src/styles/layout.css");
+    for (const [file, css] of Object.entries({ "base.css": baseCss, "layout.css": layoutCss, ...components })) {
       expect(css.trim(), file).not.toBe("");
       expect(accentAsText(css), file).toEqual([]);
     }
     expect(accentAsText(baseCss.replace("var(--color-focus)", "var(--color-accent)"))).toEqual(["outline: 2px solid var(--color-accent)"]);
     expect(accentAsText(".x { background: var(--color-accent); }")).toEqual([]);
+    expect(accentAsText(".x { color: var(--color-bg-drawings) }")).toEqual(["color: var(--color-bg-drawings)"]);
+    expect(accentAsText(".x { outline-color: var(--color-bg-drawings); }")).toEqual(["outline-color: var(--color-bg-drawings)"]);
+    expect(accentAsText(".x { background-color: var(--color-bg-drawings); }")).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Children's drawings in the page background
-The page background SHALL show the notebook's traced drawings, from a file of the site itself, in a decorative colour token over the background colour. They SHALL scroll with the page and repeat vertically without cuts, as wide as the screen but never narrower than a minimum width from the design tokens. The decorative colour SHALL NOT be used for text or focus.
+The page background SHALL show the notebook's scanned drawings, from a file of the site itself, in a decorative colour token over the background colour. They SHALL scroll with the page and repeat vertically without cuts, as wide as the screen but never narrower than a minimum width from the design tokens. The decorative colour SHALL NOT be used for text or focus.
 
 #### Scenario: Wide screen
 - **WHEN** a drawing is shown on a screen 1440 px wide
@@ -36,19 +36,19 @@ When the browser cannot use the artwork as a mask, the page SHALL show the plain
 - **WHEN** the visitor prints a drawing
 - **THEN** the printout has no background drawings
 
-### Requirement: The artwork file holds only shapes
-The background artwork SHALL be a vector file with shapes only: no scripts, no event attributes, no links or external references and no embedded images. It SHALL weigh at most 256 KB compressed with gzip.
+### Requirement: The artwork is a light image of the site's own
+The background artwork SHALL be a WebP image served by the site itself, with the drawings in its transparency, so the fine pencil lines and greys of the children's strokes are kept. It SHALL be at most 1920 px wide and weigh at most 450 KB.
 
-#### Scenario: Artwork with a script
-- **WHEN** the artwork file contains a `<script>` element, an `on…` attribute, an `href` or an `<image>`
+#### Scenario: Artwork without transparency
+- **WHEN** the artwork file is not a WebP image with an alpha channel
 - **THEN** the style checks fail
 
 #### Scenario: Artwork too heavy
-- **WHEN** the artwork file weighs more than 256 KB compressed with gzip
+- **WHEN** the artwork file weighs more than 450 KB
 - **THEN** the style checks fail
 
-### Requirement: No text over the background drawings
-Text SHALL NOT be shown directly over the background drawings. Status messages shown on the page SHALL sit on a slip of paper of the surface colour; the index SHALL sit on a sheet of the surface colour. Text keeps a contrast of at least 4.5:1 with what is directly behind it.
+### Requirement: Paper behind the text on the page
+Status messages shown on the page SHALL sit on a slip of paper of the surface colour, and the index on a sheet of the surface colour, so their text is not read over the background drawings. The site header MAY sit over the drawings: its text SHALL keep a contrast of at least 4.5:1 with both the background colour and the drawings' colour.
 
 #### Scenario: Loading message
 - **WHEN** the site shows "A carregar…" on the page
@@ -66,26 +66,11 @@ Text SHALL NOT be shown directly over the background drawings. Status messages s
 - **WHEN** the index is shown
 - **THEN** its title and every card sit on a sheet of the surface colour
 
-## MODIFIED Requirements
-
-### Requirement: Site header
-Every page SHALL start with a header, the `site-header` block, which scrolls with the page. At its start it SHALL have the `logo` element, which until there is a logo is the notebook's name from the dictionary ("caderno" in Galician) and links to the home. At its end it SHALL have the `index` element, the link to the index, which on the index page SHALL be marked as the current page. The header SHALL have a strip of the page background colour behind it, across the whole width of the screen, so its text never sits over the background drawings.
-
-#### Scenario: Header on a drawing
-- **WHEN** a drawing is shown
-- **THEN** above it there is a `header.site-header` with `.site-header__logo` reading "caderno" and linking to the home, and `.site-header__index` reading "Todos os desenhos" and linking to the index
-
-#### Scenario: Header on the index
-- **WHEN** the index is shown
-- **THEN** `.site-header__index` is marked as the current page (`aria-current="page"`)
-
-#### Scenario: Header on a status message
-- **WHEN** the site shows a loading, error, empty or "not found" message
-- **THEN** the header is shown above it
-
 #### Scenario: Header over the drawings
-- **WHEN** the visitor scrolls down a drawing on a screen 1920 px wide
-- **THEN** the header stays at the top on a strip of the background colour from the left edge of the screen to the right one, and no drawing line shows behind its text
+- **WHEN** someone changes the drawings' colour token to a value on which the header's ink has less than 4.5:1
+- **THEN** the style checks fail
+
+## MODIFIED Requirements
 
 ### Requirement: What moves during the page turn
 During the page turn, the sticky notes SHALL NOT turn with the sheet: the old drawing's notes SHALL fade out as the turn starts, and the new drawing's notes SHALL NOT be shown until the turn ends, when those in view stick on with a bounce. The site header and the arrows SHALL stay in place, without turning or fading as a whole. The page around the sheet, with its background drawings, SHALL change at once, without a cross-fade.

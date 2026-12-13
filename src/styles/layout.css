@@ -7,3 +7,40 @@
   /* Out of the notch in landscape (viewport-fit=cover in index.html). */
   padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
 }
+
+/*
+ * The children's drawings in the page background (page-background-drawings,
+ * decision 2). A layer behind all the content, painted with a token and cut
+ * to the artwork's shape by a mask, so its colour lives in theme.css. It
+ * scrolls with the page and repeats downwards; as wide as the page, but never
+ * narrower than --bg-drawings-min-width, so on a phone it is cropped at the
+ * sides instead of shrunk (the mask is clipped to the layer: no sideways
+ * scroll). `body` is positioned without a z-index, so it is no stacking
+ * context: the layer goes above the canvas, which paints --color-bg, and below
+ * everything else.
+ *
+ * Without masks the layer is not painted at all, so the page keeps its plain
+ * background instead of a solid block of colour; on paper there are no
+ * drawings.
+ */
+@media screen {
+  @supports (mask-image: none) {
+    body {
+      position: relative;
+      min-height: 100dvh; /* the drawings reach the bottom of the screen on short pages */
+    }
+
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: var(--color-bg-drawings);
+      mask-image: url("../assets/images/page-drawings.webp");
+      mask-position: top center;
+      mask-size: max(100%, var(--bg-drawings-min-width)) auto;
+      mask-repeat: repeat-y;
+    }
+  }
+}

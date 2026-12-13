@@ -13,6 +13,9 @@
  *   notes-stick-bounce), so their snapshot is not animated here.
  * - The header and the arrows are named so they stay out of the page's
  *   cross-fade; the arrows jump at once to their new place, like the sheet.
+ * - The rest of the page (the root) does not cross-fade either: it changes at
+ *   once, so the background drawings, at the old scroll position and at the
+ *   top, never show twice (page-background-drawings, decision 5).
  */
 
 :root[data-page-turn] .post {
@@ -52,6 +55,12 @@
  */
 :root[data-page-turn="older"]::view-transition-image-pair(sheet) {
   perspective: 200rem;
+}
+
+/* The new page, opaque, covers the old one at once. */
+:root[data-page-turn]::view-transition-old(root),
+:root[data-page-turn]::view-transition-new(root) {
+  animation: none;
 }
 
 /* The sheet that does not turn stays still and opaque: no default cross-fade. */
