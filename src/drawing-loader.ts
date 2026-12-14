@@ -1,6 +1,6 @@
 /**
- * Datos de la página de un dibujo: hilo del AppView, likes y threadgate del
- * PDS en paralelo; moderación; continuaciones de los hilos cortados; tarjetas.
+ * Data for a drawing's page: the AppView thread, and the likes and threadgate from
+ * the PDS in parallel; moderation; continuations of cut threads; cards.
  */
 
 import { getHiddenReplies, getThread, postUri } from "./appview.ts";
@@ -11,7 +11,7 @@ import { loadLikes, type KeyValueStorage } from "./likes.ts";
 import { moderateThread, type ModerationInput } from "./moderation.ts";
 import type { FetchFn } from "./xrpc.ts";
 
-/** Límite de seguridad de rondas de continuación. */
+/** Safety limit on continuation rounds. */
 const MAX_CONTINUATION_ROUNDS = 50;
 
 export type DrawingPageData = { state: "ok"; post: PostView; cards: Card[] } | { state: "error"; error: unknown };
@@ -27,10 +27,10 @@ function indexByUri(node: ThreadNode, out = new Map<string, ThreadNode>()): Map<
 }
 
 /**
- * Modera el hilo y, mientras queden respuestas visibles cortadas por el AppView
- * (sin la clave `replies`), pide `getPostThread` desde ellas e injerta sus
- * respuestas en el árbol. No pide nada bajo respuestas no visibles. Si una
- * continuación falla, esa rama se queda sin descendientes.
+ * Moderates the thread and, while there are visible replies cut by the AppView
+ * (without the `replies` key), fetches `getPostThread` from them and grafts their
+ * replies into the tree. Fetches nothing under replies that are not visible. If a
+ * continuation fails, that branch is left without descendants.
  */
 export async function resolveContinuations(
   root: ThreadNode,
@@ -54,7 +54,7 @@ export async function resolveContinuations(
     );
     result = moderateThread(root, input);
   }
-  // Si se agotan las rondas, lo que siga cortado se queda sin más descendientes.
+  // If the rounds run out, whatever is still cut is left without more descendants.
   return result;
 }
 
@@ -66,7 +66,7 @@ export interface LoadDrawingOptions {
   now?: number;
 }
 
-/** Carga todo lo de la página de un dibujo. Nunca lanza; si falla el hilo, estado de error. */
+/** Loads everything for a drawing's page. Never throws; if the thread fails, error state. */
 export async function loadDrawing({ config, fetchFn, storage, rkey, now }: LoadDrawingOptions): Promise<DrawingPageData> {
   const uri = postUri(config.did, rkey);
   const [thread, likes, hidden] = await Promise.all([
@@ -76,34 +76,34 @@ export async function loadDrawing({ config, fetchFn, storage, rkey, now }: LoadD
   ]);
   if ("error" in thread) return { state: "error", error: thread.error };
   if (!thread.post || thread.$type !== "app.bsky.feed.defs#threadViewPost") {
-    return { state: "error", error: new Error(`hilo no disponible: ${thread.$type}`) };
+    return { state: "error", error: new Error(`thread unavailable: ${thread.$type}`) };
   }
   const result = await resolveContinuations(thread, { did: config.did, likes, hidden }, (u) => getThread(config, fetchFn, u));
   return { state: "ok", post: thread.post, cards: buildCards(result.replies) };
 }
 
-/** Tiempo durante el que se reutiliza un resultado de `loadDrawing`, contado desde que se lanzó. */
+/** How long a `loadDrawing` result is reused, counted from when it was started. */
 export const DRAWING_TTL_MS = 60_000;
 
 export interface DrawingMemoOptions {
   config: Config;
   fetchFn: FetchFn;
   storage: KeyValueStorage | null;
-  /** Reloj, para los tests. */
+  /** Clock, for the tests. */
   now?: () => number;
 }
 
 export interface DrawingMemo {
-  /** Resultado de `loadDrawing` de `rkey`: el guardado si se lanzó hace menos de 60 s, o uno nuevo. */
+  /** `loadDrawing` result for `rkey`: the stored one if it was started less than 60 s ago, or a new one. */
   load(rkey: string): Promise<DrawingPageData>;
-  /** Olvida todo lo guardado. */
+  /** Forgets everything stored. */
   clear(): void;
 }
 
 /**
- * Memoria de resultados de `loadDrawing` por rkey (decisión 2 del diseño). Una
- * carga en curso se comparte; los errores del hilo no se guardan; una edad
- * negativa (el reloj retrocede) cuenta como caducada.
+ * Memory of `loadDrawing` results by rkey (design decision 2). A load in
+ * progress is shared; thread errors are not stored; a negative age (the clock
+ * went backwards) counts as expired.
  */
 export function memoDrawings({ config, fetchFn, storage, now = Date.now }: DrawingMemoOptions): DrawingMemo {
   const entries = new Map<string, { at: number; promise: Promise<DrawingPageData> }>();

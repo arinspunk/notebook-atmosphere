@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-window.scrollTo = () => {}; // jsdom no lo implementa
+window.scrollTo = () => {}; // jsdom does not implement it
 import { startApp } from "../src/app.ts";
 import { buildCatalog, findDrawing, type Drawing } from "../src/catalog.ts";
 import type { Config } from "../src/config.ts";
@@ -45,7 +45,7 @@ const catalog = buildCatalog((pdsPosts as { records: RepoRecord<PostRecord>[] })
 const NAIA = catalog.find((d) => d.rkey === "3n2hlsmfo5k2w")!;
 const rootPost = (): PostView => structuredClone((drawingBsky as { thread: { post: PostView } }).thread.post);
 
-/** Servidor simulado con los fixtures reales. */
+/** A fake server with the real fixtures. */
 function server(over: { catalog?: () => Response; thread?: () => Response } = {}) {
   return mockFetch((url) => {
     if (url.origin === "https://pds.example") {
@@ -60,7 +60,7 @@ function server(over: { catalog?: () => Response; thread?: () => Response } = {}
       const u = url.searchParams.get("uri");
       const t = structuredClone((drawingBsky as { thread: { post: PostView; replies: unknown[] } }).thread);
       if (u !== t.post.uri) {
-        // Otro dibujo: mismo hilo con la URI cambiada y sin respuestas.
+        // Another drawing: the same thread with the URI changed and no replies.
         t.post.uri = u!;
         t.replies = [];
       }
@@ -72,7 +72,7 @@ function server(over: { catalog?: () => Response; thread?: () => Response } = {}
 }
 
 describe("parseRoute", () => {
-  test("rutas", () => {
+  test("routes", () => {
     expect(parseRoute("")).toEqual({ name: "home" });
     expect(parseRoute("#/")).toEqual({ name: "home" });
     expect(parseRoute("#/d/3n2hlsmfo5k2w")).toEqual({ name: "drawing", rkey: "3n2hlsmfo5k2w" });
@@ -100,13 +100,13 @@ describe("startApp (6.1)", () => {
     return { root, loading, app };
   }
 
-  test("home: el dibujo más reciente, con estado de carga antes", async () => {
+  test("home: the newest drawing, with a loading state first", async () => {
     const { root, loading } = await open("#/");
     expect(loading).toBe("A carregar…");
     expect(root.querySelector(".post__byline strong")?.textContent).toBe("León");
   });
 
-  test("#/d/<rkey>: ese dibujo (recargar mantiene el dibujo)", async () => {
+  test("#/d/<rkey>: that drawing (reloading keeps the drawing)", async () => {
     for (let i = 0; i < 2; i++) {
       const { root } = await open("#/d/3n2hlsmfo5k2w");
       expect(root.querySelector(".post__byline strong")?.textContent).toBe("Naia");
@@ -114,33 +114,33 @@ describe("startApp (6.1)", () => {
     }
   });
 
-  test("#/indice: todos los dibujos", async () => {
+  test("#/indice: every drawing", async () => {
     const { root } = await open("#/indice");
     expect([...root.querySelectorAll("li strong")].map((e) => e.textContent)).toEqual(["León", "Naia"]);
   });
 
-  test("dibujo no encontrado, con enlace al índice", async () => {
-    const { root } = await open("#/d/3mwso7oovnp2u"); // existe pero no es dibujo
+  test("drawing not found, with a link to the index", async () => {
+    const { root } = await open("#/d/3mwso7oovnp2u"); // exists but is not a drawing
     expect(root.textContent).toContain("Este desenho não existe.");
     expect(root.querySelector("a")?.getAttribute("href")).toBe("#/indice");
   });
 
-  test("error al cargar el catálogo", async () => {
+  test("error loading the catalogue", async () => {
     const { root } = await open("#/", server({ catalog: () => json({ error: "x" }, 500) }).fn);
     expect(root.textContent).toBe("Não foi possível carregar o caderno.");
   });
 
-  test("error al cargar el hilo", async () => {
+  test("error loading the thread", async () => {
     const { root } = await open("#/", server({ thread: () => json({ error: "x" }, 500) }).fn);
     expect(root.textContent).toContain("Não foi possível carregar este desenho.");
   });
 
-  test("cuaderno vacío", async () => {
+  test("empty notebook", async () => {
     const { root } = await open("#/", server({ catalog: () => json({ records: [] }) }).fn);
     expect(root.textContent).toBe("O caderno ainda está vazio.");
   });
 
-  test("navegar con el hash", async () => {
+  test("navigating with the hash", async () => {
     const { root, app } = await open("#/");
     root.querySelector<HTMLAnchorElement>("a[rel=next]")!.click(); // book order: next is the older one
     location.hash = "#/d/3n2hlsmfo5k2w";
@@ -149,7 +149,7 @@ describe("startApp (6.1)", () => {
   });
 });
 
-/** `server()` cuyos hilos esperan a `release(rkey)` mientras `slow` está activo. */
+/** `server()` whose threads wait for `release(rkey)` while `slow` is on. */
 function slowServer(over: Parameters<typeof server>[0] = {}) {
   const base = server(over);
   const gates = new Map<string, Array<() => void>>();
@@ -174,7 +174,7 @@ function slowServer(over: Parameters<typeof server>[0] = {}) {
 }
 
 /**
- * Ventana simulada: `go` cambia el hash y avisa a la app al momento (sin los `hashchange` asíncronos de jsdom).
+ * A fake window: `go` changes the hash and tells the app at once (without jsdom's asynchronous `hashchange`).
  * With `turns`, its document has a fake `startViewTransition` and a `<html>` (page-turn-transition).
  */
 function fakeWindow(
@@ -203,11 +203,11 @@ function fakeWindow(
 
 const LEON = "3n2hlw4u4k22y";
 
-describe("navegar entre dibujos (1.2)", () => {
+describe("navigating between drawings (1.2)", () => {
   let stop: (() => void) | undefined;
   afterEach(() => stop?.());
   async function start(fetchFn: FetchFn) {
-    const w = fakeWindow("#/indice"); // desde el índice no se precarga nada
+    const w = fakeWindow("#/indice"); // nothing is preloaded from the index
     const root = document.createElement("main");
     const app = startApp(root, { config: CONFIG, fetchFn, storage: null, now: () => NOW }, w.win);
     stop = app.stop;
@@ -215,7 +215,7 @@ describe("navegar entre dibujos (1.2)", () => {
     return { root, go: w.go };
   }
 
-  test("lo del catálogo sale al momento, sin A carregar…, y lo de la red después", async () => {
+  test("the catalogue part appears at once, without A carregar…, and the network part later", async () => {
     const srv = slowServer();
     const { root, go } = await start(srv.fn);
     srv.state.slow = true;
@@ -231,7 +231,7 @@ describe("navegar entre dibujos (1.2)", () => {
     expect(root.querySelector("figure img")).not.toBeNull();
   });
 
-  test("dos cambios seguidos: solo se rellena el último dibujo", async () => {
+  test("two changes in a row: only the last drawing is filled in", async () => {
     const srv = slowServer();
     const { root, go } = await start(srv.fn);
     srv.state.slow = true;
@@ -241,16 +241,16 @@ describe("navegar entre dibujos (1.2)", () => {
     expect(root.querySelector(".post__byline strong")?.textContent).toBe("León");
     await srv.release(LEON);
     await vi.waitFor(() => expect(root.querySelector("figure img")).not.toBeNull());
-    await srv.release(NAIA.rkey); // el relleno tardío del primero
+    await srv.release(NAIA.rkey); // the late fill of the first one
     await new Promise((r) => setTimeout(r, 20));
     expect(naia.querySelector("img")).toBeNull();
     expect(naia.querySelector(".replies__thread")).toBeNull();
     expect(root.querySelector(".post__byline strong")?.textContent).toBe("León");
     expect(root.querySelectorAll("figure")).toHaveLength(1);
-    expect(root.querySelector(".replies__thread")).toBeNull(); // el hilo de León no tiene respuestas
+    expect(root.querySelector(".replies__thread")).toBeNull(); // León's thread has no replies
   });
 
-  test("con el hilo fallido se quedan el texto y las flechas", async () => {
+  test("with the thread failing, the text and the arrows stay", async () => {
     let fail = false;
     const base = server();
     const fn: FetchFn = (input, init) =>
@@ -265,7 +265,7 @@ describe("navegar entre dibujos (1.2)", () => {
 });
 
 const VELLO = "3n2aaaaaaaaaa";
-/** Catálogo con un tercer dibujo, más antiguo que Naia: Naia queda en medio. */
+/** A catalogue with a third drawing, older than Naia: Naia is in the middle. */
 const threeDrawings = () => {
   const posts = structuredClone(pdsPosts) as { records: RepoRecord<PostRecord>[] };
   const naia = posts.records.find((r) => r.uri.endsWith(NAIA.rkey))!;
@@ -273,7 +273,7 @@ const threeDrawings = () => {
   return json(posts);
 };
 
-describe("precarga de vecinos (2.2)", () => {
+describe("preloading neighbours (2.2)", () => {
   let stop: (() => void) | undefined;
   afterEach(() => stop?.());
 
@@ -290,7 +290,7 @@ describe("precarga de vecinos (2.2)", () => {
     return { srv, clock, preloaded, root, go: w.go, render: app.render, threads, settle };
   }
 
-  test("tras pintar un dibujo intermedio se piden sus dos vecinos y su imagen", async () => {
+  test("after rendering a drawing in the middle, its two neighbours and their image are fetched", async () => {
     const t = await start(`#/d/${NAIA.rkey}`);
     await t.render();
     await vi.waitFor(() => expect(t.preloaded).toHaveLength(2));
@@ -300,7 +300,7 @@ describe("precarga de vecinos (2.2)", () => {
     for (const src of t.preloaded) expect(src).toMatch(/\/img\/feed_thumbnail\//);
   });
 
-  test("al navegar a un vecino preparado se pinta completo sin peticiones nuevas", async () => {
+  test("navigating to a prepared neighbour renders it complete with no new requests", async () => {
     const t = await start(`#/d/${NAIA.rkey}`);
     await t.render();
     await vi.waitFor(() => expect(t.preloaded).toHaveLength(2));
@@ -309,17 +309,17 @@ describe("precarga de vecinos (2.2)", () => {
     await t.settle();
     expect(t.root.querySelector("figure img")).not.toBeNull();
     expect(t.root.textContent).not.toContain("A carregar…");
-    expect(t.srv.calls.length).toBe(n); // Vello y su vecino Naia ya estaban preparados
+    expect(t.srv.calls.length).toBe(n); // Vello and its neighbour Naia were already prepared
   });
 
-  test("desde el índice no se precarga nada", async () => {
+  test("nothing is preloaded from the index", async () => {
     const t = await start("#/indice");
     await t.render();
     await t.settle();
     expect(t.srv.calls.filter((c) => c.url.pathname.endsWith("getPostThread"))).toHaveLength(0);
   });
 
-  test("un clic en mitad de la precarga reutiliza la carga en curso", async () => {
+  test("a click in the middle of the preload reuses the load in progress", async () => {
     const t = await start(`#/d/${NAIA.rkey}`);
     t.srv.state.slow = true;
     t.srv.state.only = LEON;
@@ -332,11 +332,11 @@ describe("precarga de vecinos (2.2)", () => {
     expect(t.threads(LEON)).toBe(1);
   });
 
-  test("un fallo de precarga no muestra nada y el clic vuelve a pedir", async () => {
+  test("a preload failure shows nothing and the click fetches again", async () => {
     const t = await start(`#/d/${NAIA.rkey}`);
     t.srv.state.fail.add(LEON);
     await t.render();
-    await vi.waitFor(() => expect(t.preloaded).toHaveLength(1)); // solo la de Vello
+    await vi.waitFor(() => expect(t.preloaded).toHaveLength(1)); // only Vello's
     await t.settle();
     expect(t.threads(LEON)).toBe(1);
     expect(t.root.textContent).not.toContain("Não foi possível");
@@ -347,19 +347,19 @@ describe("precarga de vecinos (2.2)", () => {
     expect(t.threads(LEON)).toBe(2);
   });
 
-  test("con el reloj a +2 min, el clic vuelve a pedir", async () => {
+  test("with the clock at +2 min, the click fetches again", async () => {
     const t = await start(`#/d/${NAIA.rkey}`);
     await t.render();
     await vi.waitFor(() => expect(t.preloaded).toHaveLength(2));
     t.clock.t += 2 * 60_000;
     t.go(`#/d/${LEON}`);
-    expect(t.root.querySelector("figure img")).toBeNull(); // espera a la red
+    expect(t.root.querySelector("figure img")).toBeNull(); // waits for the network
     await vi.waitFor(() => expect(t.root.querySelector("figure img")).not.toBeNull());
     expect(t.threads(LEON)).toBe(2);
   });
 });
 
-describe("vuelta del segundo plano (3.1)", () => {
+describe("back from the background (3.1)", () => {
   const replyUri = (drawingBsky as { thread: { replies: { post: { uri: string; record: { text: string } } }[] } }).thread.replies.find(
     (r) => r.post.record.text === "chulo!",
   )!.post.uri;
@@ -384,7 +384,7 @@ describe("vuelta del segundo plano (3.1)", () => {
     const app = startApp(root, { config: CONFIG, fetchFn: fn, storage: null, now: () => clock.t, preloadImage: () => {} }, w.win);
     stop = app.stop;
     await app.render();
-    await new Promise((r) => setTimeout(r, 10)); // termina la precarga
+    await new Promise((r) => setTimeout(r, 10)); // the preload ends
     const count = (pred: (u: URL) => boolean) => srv.calls.filter((c) => pred(c.url)).length;
     const catalogCalls = () => count((u) => u.searchParams.get("collection") === "app.bsky.feed.post" && !u.searchParams.has("cursor"));
     const threadCalls = () => count((u) => u.pathname.endsWith("getPostThread") && u.searchParams.get("uri")!.endsWith(NAIA.rkey));
@@ -396,12 +396,12 @@ describe("vuelta del segundo plano (3.1)", () => {
     return { srv, state, clock, root, visibility, pageEvent, calls: () => srv.calls.length, catalogCalls, threadCalls };
   }
 
-  test("oculta 11 min y vuelve: se vuelven a pedir el catálogo y el dibujo, y la respuesta ocultada no se ve", async () => {
+  test("hidden for 11 min and back: the catalogue and the drawing are fetched again, and the hidden reply is not shown", async () => {
     const t = await start();
     expect(t.root.querySelectorAll(".replies__thread")).toHaveLength(1);
     expect([t.catalogCalls(), t.threadCalls()]).toEqual([1, 1]);
     t.visibility("hidden");
-    t.state.hide = true; // el cuaderno oculta la respuesta entretanto
+    t.state.hide = true; // meanwhile the notebook hides the reply
     t.clock.t += 11 * 60_000;
     t.visibility("visible");
     expect(t.root.textContent).toBe("A carregar…");
@@ -411,7 +411,7 @@ describe("vuelta del segundo plano (3.1)", () => {
     expect(t.root.textContent).not.toContain("chulo!");
   });
 
-  test("oculta 2 min y vuelve: no hay peticiones", async () => {
+  test("hidden for 2 min and back: no requests", async () => {
     const t = await start();
     const n = t.calls();
     t.visibility("hidden");
@@ -422,7 +422,7 @@ describe("vuelta del segundo plano (3.1)", () => {
     expect(t.root.querySelectorAll(".replies__thread")).toHaveLength(1);
   });
 
-  test("pageshow con persisted tras 11 min hace lo mismo", async () => {
+  test("pageshow with persisted after 11 min does the same", async () => {
     const t = await start();
     t.pageEvent("pagehide", true);
     t.clock.t += 11 * 60_000;
@@ -432,7 +432,7 @@ describe("vuelta del segundo plano (3.1)", () => {
     expect([t.catalogCalls(), t.threadCalls()]).toEqual([2, 2]);
   });
 
-  test("pageshow sin persisted no recarga", async () => {
+  test("pageshow without persisted does not reload", async () => {
     const t = await start();
     const n = t.calls();
     t.pageEvent("pagehide", false);
@@ -442,7 +442,7 @@ describe("vuelta del segundo plano (3.1)", () => {
     expect(t.calls()).toBe(n);
   });
 
-  test("si llegan los dos eventos, solo se carga una vez", async () => {
+  test("if both events arrive, it loads only once", async () => {
     const t = await start();
     t.pageEvent("pagehide", true);
     t.visibility("hidden");
@@ -723,12 +723,12 @@ describe("renderDrawing (6.2)", () => {
   const render = (post: PostView, drawing: Drawing = NAIA, cards = [] as never[]) =>
     renderDrawing({ drawing, post, neighbours: findDrawing(catalog, drawing.rkey), cards, config: CONFIG, i18n, now: NOW });
 
-  test("dibujo real: imagen con alt y tamaño intrínseco, texto limpio, nombre y fecha", () => {
+  test("real drawing: image with alt and intrinsic size, clean text, name and date", () => {
     const el = render(rootPost());
     const img = el.querySelector("img")!;
     expect(img.alt).toBe("umha chispa de auto-colantes desenhados a mao");
     expect(img.getAttribute("width")).toBeTruthy();
-    expect(img.hasAttribute("style")).toBe(false); // el cuadrado y object-fit los da post.css
+    expect(img.hasAttribute("style")).toBe(false); // the square and object-fit come from post.css
     expect(el.querySelector(".post__text")?.textContent).toBe("Prova de desenho");
     expect(el.querySelector(".post__byline strong")?.textContent).toBe("Naia");
     // The rings: one, the sheet's first child, empty and hidden from assistive technology (spiral-notebook-sheet 2.1).
@@ -751,7 +751,7 @@ describe("renderDrawing (6.2)", () => {
     expect(render(post).querySelector("img")?.getAttribute("src")).toBe(fullsize);
   });
 
-  test("un texto con <script> se muestra literal", () => {
+  test("a text with <script> is shown literally", () => {
     const evil: Drawing = { ...NAIA, record: { ...NAIA.record, text: '<script>alert(1)</script><img src=x onerror=alert(1)> #caderno', facets: [] } };
     const el = render(rootPost(), evil);
     expect(el.querySelector("script")).toBeNull();
@@ -759,7 +759,7 @@ describe("renderDrawing (6.2)", () => {
     expect(el.querySelector(".post__text")?.textContent).toContain("<script>alert(1)</script>");
   });
 
-  test("con 0 likes y 0 compartidos no hay contadores; sin replyCount", () => {
+  test("with 0 likes and 0 shares there are no counters; no replyCount", () => {
     const post = { ...rootPost(), likeCount: 0, repostCount: 0, quoteCount: 0, replyCount: 5 };
     const el = render(post);
     expect(el.querySelector(".post__stat--likes")).toBeNull();
@@ -767,13 +767,13 @@ describe("renderDrawing (6.2)", () => {
     expect(el.textContent).not.toContain("5");
   });
 
-  test("contadores con plural", () => {
+  test("counters with plurals", () => {
     expect(render({ ...rootPost(), likeCount: 1 }).querySelector(".post__stat--likes")?.textContent).toBe("Fiz feliz a 1 amiga 🥰");
     expect(render({ ...rootPost(), likeCount: 20 }).querySelector(".post__stat--likes")?.textContent).toBe("Fiz feliz a 20 amigas 🥰");
     expect(render({ ...rootPost(), repostCount: 3, quoteCount: 1 }).querySelector(".post__stat--shares")?.textContent).toBe("Partilhado 4 vezes");
   });
 
-  test("solo la primera de varias imágenes; también en recordWithMedia", () => {
+  test("only the first of several images; also in recordWithMedia", () => {
     const leon = catalog.find((d) => d.rkey === "3n2hlw4u4k22y")!;
     const post = (drawingPosts as { posts: PostView[] }).posts.find((p) => p.uri?.endsWith("3n2hlw4u4k22y"))!;
     const el = render(post, leon);
@@ -783,7 +783,7 @@ describe("renderDrawing (6.2)", () => {
     expect(render(rwm as PostView, leon).querySelector("img")?.alt).toBe("arte");
   });
 
-  test("imagen sin alt y post sin imagen", () => {
+  test("image without alt and post without an image", () => {
     const p = rootPost();
     p.embed!.images![0]!.alt = "";
     expect(render(p).querySelector("img")?.getAttribute("alt")).toBe("");
@@ -818,11 +818,11 @@ describe("renderDrawing (6.2)", () => {
     expect(render({ ...rootPost(), embed: undefined }).querySelector(".post__zoom")).toBeNull();
   });
 
-  test("la navegación tiene nombre accesible del diccionario", () => {
+  test("the navigation has an accessible name from the dictionary", () => {
     expect(render(rootPost()).querySelector("nav")?.getAttribute("aria-label")).toBe("Navegação entre desenhos");
   });
 
-  test("texto en varias líneas y enlace en el texto del dibujo", () => {
+  test("multi-line text and a link in the drawing's text", () => {
     const text = "Na praia\nco avó https://example.org #caderno";
     const enc = new TextEncoder();
     const r = (part: string) => {
@@ -845,7 +845,7 @@ describe("renderDrawing (6.2)", () => {
     expect(p.querySelector("a")?.getAttribute("href")).toBe("https://example.org");
   });
 
-  test("enlaces anterior y siguiente según el catálogo", () => {
+  test("previous and next links according to the catalogue", () => {
     const el = render(rootPost()); // Naia is the oldest: only "previous", to the newer one
     expect(el.querySelector("a[rel=next]")).toBeNull();
     expect(el.querySelector("a[rel=prev]")?.getAttribute("href")).toBe("#/d/3n2hlw4u4k22y");
@@ -853,7 +853,7 @@ describe("renderDrawing (6.2)", () => {
   });
 });
 
-describe("pintado en dos fases (1.1)", () => {
+describe("rendering in two phases (1.1)", () => {
   const shell = (drawing: Drawing = NAIA) => renderDrawingShell({ drawing, neighbours: findDrawing(catalog, drawing.rkey), config: CONFIG, i18n, now: NOW });
   /** The sheet inside the `drawing` block. */
   const sheet = (s: ReturnType<typeof shell>) => s.element.querySelector(":scope > .drawing__sheet > .post")!;
@@ -870,7 +870,7 @@ describe("pintado en dos fases (1.1)", () => {
     expect(setAttribute.mock.calls.filter(([name]) => name === "style")).toEqual([]); // only CSSOM
     setAttribute.mockRestore();
     expect(fig.querySelector("img")).toBeNull();
-    expect(firstContent(s)).toBe(fig); // el texto va debajo y no se desplaza
+    expect(firstContent(s)).toBe(fig); // the text goes below and does not move
     expect(s.element.querySelector(".post__text")?.textContent).toBe("Prova de desenho");
     expect(s.element.querySelector(".post__byline strong")?.textContent).toBe("Naia");
     expect(s.element.querySelector("nav a[rel=prev]")).not.toBeNull();
@@ -904,13 +904,13 @@ describe("pintado en dos fases (1.1)", () => {
     expect(ratio(s)).toBe("1 / 1");
   });
 
-  test("también con recordWithMedia", () => {
+  test("also with recordWithMedia", () => {
     const media = NAIA.record.embed;
     const d: Drawing = { ...NAIA, record: { ...NAIA.record, embed: { $type: "app.bsky.embed.recordWithMedia", record: {}, media } } };
     expect(shell(d).element.querySelector("figure.post__media")).not.toBeNull();
   });
 
-  test("un record sin aspectRatio (o con uno no válido) reserva el hueco igualmente", () => {
+  test("a record without aspectRatio (or with an invalid one) reserves the slot all the same", () => {
     const embed = structuredClone(NAIA.record.embed) as { images: { aspectRatio?: unknown }[] };
     delete embed.images[0]!.aspectRatio;
     for (const e of [embed, { $type: "app.bsky.embed.images", images: [{ aspectRatio: { width: 0, height: "x" } }] }]) {
@@ -922,7 +922,7 @@ describe("pintado en dos fases (1.1)", () => {
     }
   });
 
-  test("un record sin imagen no reserva hueco y no da errores", () => {
+  test("a record without an image reserves no slot and gives no errors", () => {
     for (const e of [undefined, { $type: "app.bsky.embed.images", images: [] }, { $type: "app.bsky.embed.external", external: {} }]) {
       const s = shell({ ...NAIA, record: { ...NAIA.record, embed: e } });
       expect(s.element.querySelector("figure")).toBeNull();
@@ -932,7 +932,7 @@ describe("pintado en dos fases (1.1)", () => {
     }
   });
 
-  test("al rellenar, la imagen ocupa el mismo hueco, con contadores y tarjetas", () => {
+  test("on filling, the image takes the same slot, with counters and cards", () => {
     const s = shell();
     const fig = s.element.querySelector("figure")!;
     const reply: PostView = { uri: "at://x/app.bsky.feed.post/r", author: { did: "did:plc:outra", handle: "luzia.bsky.social" }, record: { text: "chulo!" } };
@@ -960,13 +960,13 @@ describe("pintado en dos fases (1.1)", () => {
     expect([...empty.element.children].map((c) => c.className)).toEqual(["drawing__sheet"]);
   });
 
-  test("post del AppView sin imagen: se quita el hueco", () => {
+  test("AppView post without an image: the slot is removed", () => {
     const s = shell();
     s.fill({ ...rootPost(), embed: undefined }, []);
     expect(s.element.querySelector("figure")).toBeNull();
   });
 
-  test("con el hilo fallido se ven el texto, las flechas y el mensaje de error", () => {
+  test("with the thread failing, the text, the arrows and the error message are shown", () => {
     const s = shell();
     s.fail();
     expect([...s.element.children].map((c) => c.className)).toEqual(["drawing__sheet"]);
@@ -979,7 +979,7 @@ describe("pintado en dos fases (1.1)", () => {
   });
 });
 
-describe("tarjetas (6.3)", () => {
+describe("cards (6.3)", () => {
   async function cardsEl() {
     const { fn } = server();
     const data = await loadDrawing({ config: CONFIG, fetchFn: fn, storage: null, rkey: NAIA.rkey, now: NOW });
@@ -987,7 +987,7 @@ describe("tarjetas (6.3)", () => {
     return renderDrawing({ drawing: NAIA, post: data.post, neighbours: findDrawing(catalog, NAIA.rkey), cards: data.cards, config: CONFIG, i18n, now: NOW });
   }
 
-  test("una tarjeta con la respuesta y sus descendientes en un nivel con sangría", async () => {
+  test("a card with the reply and its descendants on one indented level", async () => {
     const el = await cardsEl();
     const cards = el.querySelectorAll(".replies__thread");
     expect(cards).toHaveLength(1);
@@ -998,7 +998,7 @@ describe("tarjetas (6.3)", () => {
     expect(card.querySelectorAll(".replies__followups .replies__followups")).toHaveLength(0);
   });
 
-  test("nombres: displayName/handle ajeno, tag de la lista para el cuaderno; sin avatar ni imágenes", async () => {
+  test("names: displayName/handle for others, the list tag for the notebook; no avatar or images", async () => {
     const el = await cardsEl();
     const names = [...el.querySelectorAll(".reply footer strong")].map((s) => s.textContent);
     expect(names.at(-1)).toBe("Naia");
@@ -1009,7 +1009,7 @@ describe("tarjetas (6.3)", () => {
     expect(el.textContent).not.toContain("cumu?");
   });
 
-  test("enlaces de respuestas en pestaña nueva; menciones y javascript: como texto", () => {
+  test("reply links in a new tab; mentions and javascript: as text", () => {
     const text = "mira https://example.org @abuela.bsky.social e clic";
     const enc = new TextEncoder();
     const r = (part: string) => {
@@ -1039,7 +1039,7 @@ describe("tarjetas (6.3)", () => {
     expect(el.querySelector(".reply footer strong")?.textContent).toBe("luzia.bsky.social");
   });
 
-  test("respuesta con texto e imagen: solo el texto; respuesta sin texto: nombre y fecha", () => {
+  test("reply with text and an image: only the text; reply without text: name and date", () => {
     const base = { author: { did: "did:plc:outra", handle: "luzia.bsky.social", displayName: "Luzia", avatar: "https://cdn.example/a.jpg" } };
     const withImage: PostView = {
       ...base,
@@ -1071,14 +1071,14 @@ describe("tarjetas (6.3)", () => {
     expect(invalid.querySelector("time")).toBeNull();
   });
 
-  test("sin respuestas visibles: sin tarjetas ni avisos", () => {
+  test("no visible replies: no cards or notices", () => {
     const el = renderDrawing({ drawing: NAIA, post: rootPost(), neighbours: findDrawing(catalog, NAIA.rkey), cards: [], config: CONFIG, i18n, now: NOW });
     expect(el.querySelector(".replies")).toBeNull();
     expect(el.textContent).not.toMatch(/pendente|oculta/i);
   });
 });
 
-describe("índice (6.4)", () => {
+describe("index (6.4)", () => {
   const many = (n: number): Drawing[] =>
     Array.from({ length: n }, (_, i) => ({
       rkey: `r${i}`,
@@ -1087,7 +1087,7 @@ describe("índice (6.4)", () => {
       nombre: i % 2 ? "Naia" : null,
     }));
 
-  test("nombre y fecha al momento; 30 dibujos generan 2 peticiones de getPosts", async () => {
+  test("name and date at once; 30 drawings make 2 getPosts requests", async () => {
     const drawings = many(30);
     const view = renderIndex(drawings, i18n, NOW);
     const items = view.element.querySelectorAll("li");
@@ -1108,18 +1108,18 @@ describe("índice (6.4)", () => {
     await loadThumbnails(CONFIG, fn, view);
     expect(calls).toHaveLength(2);
     expect(calls.map((c) => c.url.searchParams.getAll("uris").length)).toEqual([25, 5]);
-    expect(items[0]?.querySelector("img")).toBeNull(); // sin imagen: sin miniatura
+    expect(items[0]?.querySelector("img")).toBeNull(); // no image: no thumbnail
     expect(items[1]?.querySelector("img")?.getAttribute("src")).toBe("https://cdn.example/1.jpg");
   });
 
-  test("con los posts reales: el que no tiene imagen no lleva miniatura", async () => {
+  test("with the real posts: the one without an image has no thumbnail", async () => {
     const view = renderIndex(catalog, i18n, NOW);
     const { fn } = mockFetch(() => json(drawingPosts));
     await loadThumbnails(CONFIG, fn, view);
     expect([...view.element.querySelectorAll("li")].map((li) => li.querySelectorAll("img").length)).toEqual([1, 1]);
   });
 
-  test("si getPosts falla, el índice sigue sin miniaturas", async () => {
+  test("if getPosts fails, the index stays without thumbnails", async () => {
     const view = renderIndex(many(3), i18n, NOW);
     const { fn } = mockFetch(() => json({ error: "x" }, 500));
     await loadThumbnails(CONFIG, fn, view);
@@ -1129,15 +1129,15 @@ describe("índice (6.4)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Clases BEM y estilos (change arquitectura-estilos)
+// BEM classes and styles (change arquitectura-estilos)
 // ---------------------------------------------------------------------------
 
-/** Patrón BEM en inglés: bloque, `__elemento` y `--modificador` opcionales, en kebab-case. */
+/** BEM pattern in English: block, optional `__element` and `--modifier`, in kebab-case. */
 const BEM = /^[a-z][a-z0-9]*(-[a-z0-9]+)*(__[a-z0-9]+(-[a-z0-9]+)*)?(--[a-z0-9]+(-[a-z0-9]+)*)?$/;
-/** Clases anteriores en galego: no pueden volver ni como bloque, elemento o modificador. */
+/** The old classes in Galician: they cannot come back as a block, element or modifier. */
 const OLD_CLASSES = ["debuxo", "imaxe", "texto", "autoria", "gustos", "partilhas", "respostas", "tarxeta", "seguimento", "resposta", "indice", "miniatura", "estado"];
 
-/** Clases de `root` (incluido) que no cumplen la convención. */
+/** Classes of `root` (itself included) that do not follow the convention. */
 function badClasses(root: Element): string[] {
   const classes = new Set<string>();
   for (const node of [root, ...root.querySelectorAll("[class]")]) node.classList.forEach((c) => classes.add(c));
@@ -1145,7 +1145,7 @@ function badClasses(root: Element): string[] {
 }
 
 
-describe("clases BEM y estilos", () => {
+describe("BEM classes and styles", () => {
   let stop: (() => void) | undefined;
   afterEach(() => {
     stop?.();
@@ -1161,7 +1161,7 @@ describe("clases BEM y estilos", () => {
     await done;
     return { root, loading };
   }
-  /** Dibujo de Naia con vecinos a los dos lados, likes, compartidos y la tarjeta real con seguimiento. */
+  /** Naia's drawing with neighbours on both sides, likes, shares and the real card with a follow-up. */
   async function fullDrawing() {
     const data = await loadDrawing({ config: CONFIG, fetchFn: server().fn, storage: null, rkey: NAIA.rkey, now: NOW });
     if (data.state !== "ok") throw new Error("hilo");
@@ -1170,23 +1170,23 @@ describe("clases BEM y estilos", () => {
     return renderDrawing({ drawing: NAIA, post, neighbours: { older: leon, current: NAIA, newer: leon }, cards: data.cards, config: CONFIG, i18n, now: NOW });
   }
 
-  test("renderTime: con clase la pone en el <time>; sin ella, sin atributo class", () => {
+  test("renderTime: with a class it sets it on the <time>; without one, no class attribute", () => {
     const iso = new Date(NOW - 3600_000).toISOString();
     expect(renderTime(iso, i18n, NOW, "byline__date")?.className).toBe("byline__date");
     expect(renderTime(iso, i18n, NOW)?.hasAttribute("class")).toBe(false);
   });
 
-  test("dibujo completo: bloques post y pager", async () => {
+  test("full drawing: post and pager blocks", async () => {
     const el = await fullDrawing();
     for (const sel of [".post", ".post__media", ".post__zoom", ".post__image", ".post__text", ".post__byline", ".post__stat--likes", ".post__stat--shares", ".pager__link--prev", ".pager__link--next"]) {
       expect(el.matches(sel) || el.querySelector(sel) !== null, sel).toBe(true);
     }
     for (const a of el.querySelectorAll(".pager__link")) expect(a.querySelector(":scope > .pager__label"), a.className).not.toBeNull();
     expect(el.querySelector(".post .pager")).toBeNull();
-    expect(el.querySelector(".post__stat--likes")?.textContent).toBe("Fiz feliz a 3 amigas 🥰"); // los textos siguen en galego
+    expect(el.querySelector(".post__stat--likes")?.textContent).toBe("Fiz feliz a 3 amigas 🥰"); // the texts are still in Galician
   });
 
-  test("primer dibujo (the newest): only pager__link--next, no pager__link--index", () => {
+  test("first drawing (the newest): only pager__link--next, no pager__link--index", () => {
     const leon = catalog.find((d) => d.rkey === LEON)!;
     const el = renderDrawing({ drawing: leon, post: rootPost(), neighbours: findDrawing(catalog, LEON), cards: [], config: CONFIG, i18n, now: NOW });
     expect(el.querySelector(".pager__link--prev")).toBeNull();
@@ -1194,17 +1194,17 @@ describe("clases BEM y estilos", () => {
     expect(el.querySelector(".pager__link--index")).toBeNull();
   });
 
-  test("tarjeta con seguimiento: replies__thread > reply + replies__followups > reply--followup", async () => {
+  test("card with a follow-up: replies__thread > reply + replies__followups > reply--followup", async () => {
     const thread = (await fullDrawing()).querySelector(".replies .replies__thread")!;
     expect(thread.querySelector(":scope > .reply:not(.reply--followup)")).not.toBeNull();
     const followups = thread.querySelectorAll(":scope > .replies__followups > .reply.reply--followup");
     expect(followups.length).toBeGreaterThan(0);
   });
 
-  test("byline compartido en dibujo, respuestas e índice", async () => {
+  test("shared byline in the drawing, the replies and the index", async () => {
     const el = await fullDrawing();
     const post = el.querySelector(".post__byline")!;
-    expect([...post.classList]).toEqual(["post__byline", "byline", "byline--large"]); // el modificador solo en el dibujo
+    expect([...post.classList]).toEqual(["post__byline", "byline", "byline--large"]); // the modifier only in the drawing
     expect(post.querySelector(".byline__name")?.textContent).toBe("Naia");
     expect(post.querySelector("time.byline__date")).not.toBeNull();
     expect(post.textContent).toMatch(/^Naia, há /); // "name, date"
@@ -1219,7 +1219,7 @@ describe("clases BEM y estilos", () => {
     }
   });
 
-  test("índice con dos dibujos: post-list__item > post-card con thumb y byline", async () => {
+  test("index with two drawings: post-list__item > post-card with thumb and byline", async () => {
     const view = renderIndex(catalog, i18n, NOW);
     expect(view.element.matches(".post-list")).toBe(true);
     expect(view.element.querySelector(".post-list__title")).not.toBeNull();
@@ -1236,7 +1236,7 @@ describe("clases BEM y estilos", () => {
     expect(badClasses(view.element)).toEqual([]);
   });
 
-  test("mensajes de estado con su modificador", async () => {
+  test("status messages with their modifier", async () => {
     const loading = await open("#/");
     expect(loading.loading.querySelector(".status.status--loading")).not.toBeNull();
     const notFound = await open("#/d/3mwso7oovnp2u");
@@ -1250,14 +1250,14 @@ describe("clases BEM y estilos", () => {
     for (const r of [loading.loading, notFound.root, empty.root, error.root, threadError.root]) expect(badClasses(r)).toEqual([]);
   });
 
-  test("todas las clases del dibujo cumplen BEM; el comprobador rechaza las anteriores", async () => {
+  test("every class of the drawing follows BEM; the checker rejects the old ones", async () => {
     expect(badClasses(await fullDrawing())).toEqual([]);
     const probe = document.createElement("div");
     probe.innerHTML = '<p class="debuxo"></p><p class="post__texto"></p><p class="Post"></p><p class="post_text"></p>';
     expect(badClasses(probe)).toEqual(["debuxo", "post__texto", "Post", "post_text"]);
   });
 
-  test("index.html no tiene estilos en línea", () => {
+  test("index.html has no inline styles", () => {
     expect(indexHtml).toContain('<main id="app"');
     expect(indexHtml).not.toMatch(/<style[\s>]/i);
     expect(indexHtml).not.toMatch(/\sstyle\s*=/i);
@@ -1459,18 +1459,18 @@ describe("pager in book order (page-navigation 2.1)", () => {
     renderDrawingShell({ drawing: NAIA, neighbours: { ...neighbours, current: NAIA }, config: CONFIG, i18n, now: NOW }).element.querySelector("nav.pager")!;
   const links = (nav: Element) => [...nav.querySelectorAll("a")].map((a) => [a.className, a.getAttribute("rel"), a.getAttribute("href"), a.textContent]);
 
-  test("Dibujo intermedio: previous at the left to the newer, next at the right to the older", () => {
+  test("Drawing in the middle: previous at the left to the newer, next at the right to the older", () => {
     expect(links(pager({ older, newer }))).toEqual([
       ["pager__link pager__link--prev", "prev", "#/d/3newer", "Anterior"],
       ["pager__link pager__link--next", "next", "#/d/3older", "Seguinte"],
     ]);
   });
 
-  test("Dibujo más reciente: only next, to the older", () => {
+  test("Newest drawing: only next, to the older", () => {
     expect(links(pager({ older, newer: null }))).toEqual([["pager__link pager__link--next", "next", "#/d/3older", "Seguinte"]]);
   });
 
-  test("Dibujo más antiguo: only previous, to the newer", () => {
+  test("Oldest drawing: only previous, to the newer", () => {
     expect(links(pager({ older: null, newer }))).toEqual([["pager__link pager__link--prev", "prev", "#/d/3newer", "Anterior"]]);
   });
 

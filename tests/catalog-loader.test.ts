@@ -20,7 +20,7 @@ const drawing = (rkey: string, createdAt: string) => ({
 });
 
 describe("xrpcUrl", () => {
-  test("repite los arrays y omite undefined", () => {
+  test("repeats arrays and omits undefined", () => {
     expect(xrpcUrl("https://a.example/", "app.bsky.feed.getPosts", { uris: ["at://1", "at://2"], x: undefined })).toBe(
       "https://a.example/xrpc/app.bsky.feed.getPosts?uris=at%3A%2F%2F1&uris=at%3A%2F%2F2",
     );
@@ -28,7 +28,7 @@ describe("xrpcUrl", () => {
 });
 
 describe("listAllRecords", () => {
-  test("recorre todas las páginas y para con una página vacía aunque haya cursor", async () => {
+  test("walks every page and stops at an empty page even if there is a cursor", async () => {
     const pages: Record<string, unknown> = {
       "": { records: [drawing("c", "2026-03-03T00:00:00Z")], cursor: "p2" },
       p2: { records: [drawing("b", "2026-03-02T00:00:00Z")], cursor: "p3" },
@@ -43,19 +43,19 @@ describe("listAllRecords", () => {
     expect(calls[0]?.url.searchParams.get("collection")).toBe("app.bsky.feed.post");
   });
 
-  test("para sin cursor", async () => {
+  test("stops without a cursor", async () => {
     const { fn, calls } = mockFetch(() => json({ records: [drawing("a", "2026-01-01T00:00:00Z")] }));
     expect(await listAllRecords(fn, "https://pds.example", "d", "c")).toHaveLength(1);
     expect(calls).toHaveLength(1);
   });
 
-  test("para con stop sin incluir ese record", async () => {
+  test("stops at stop without including that record", async () => {
     const { fn } = mockFetch(() => json({ records: [drawing("c", ""), drawing("b", ""), drawing("a", "")], cursor: "x" }));
     const out = await listAllRecords(fn, "https://pds.example", "d", "c", (r) => r.uri.endsWith("/b"));
     expect(out.map((r) => r.uri.slice(-1))).toEqual(["c"]);
   });
 
-  test("un error HTTP lanza XrpcError con status y error", async () => {
+  test("an HTTP error throws XrpcError with status and error", async () => {
     const { fn } = mockFetch(() => json({ error: "RecordNotFound", message: "no" }, 400));
     await expect(listAllRecords(fn, "https://pds.example", "d", "c")).rejects.toMatchObject({
       status: 400,
@@ -63,7 +63,7 @@ describe("listAllRecords", () => {
     });
   });
 
-  test("un fallo de red lanza XrpcError con status 0", async () => {
+  test("a network failure throws XrpcError with status 0", async () => {
     const fn = async () => {
       throw new TypeError("Failed to fetch");
     };
@@ -74,7 +74,7 @@ describe("listAllRecords", () => {
 });
 
 describe("loadCatalog", () => {
-  test("todas las páginas al catálogo ordenado", async () => {
+  test("every page into the sorted catalogue", async () => {
     const { fn } = mockFetch((url) =>
       url.searchParams.get("cursor")
         ? json({ records: [drawing("a", "2026-03-01T00:00:00Z")] })
@@ -85,12 +85,12 @@ describe("loadCatalog", () => {
     if (s.state === "ok") expect(s.drawings.map((d) => [d.rkey, d.nombre])).toEqual([["b", "Naia"], ["a", "Naia"]]);
   });
 
-  test("un error devuelve estado de error", async () => {
+  test("an error returns an error state", async () => {
     const { fn } = mockFetch(() => json({ error: "InternalServerError" }, 500));
     expect((await loadCatalog(CONFIG, fn)).state).toBe("error");
   });
 
-  test("memoCatalog carga una vez y reintenta tras un error", async () => {
+  test("memoCatalog loads once and retries after an error", async () => {
     let fail = true;
     const { fn, calls } = mockFetch(() => (fail ? json({}, 500) : json({ records: [] })));
     const get = memoCatalog(CONFIG, fn);
@@ -102,7 +102,7 @@ describe("loadCatalog", () => {
   });
 });
 
-test("memoCatalog.reset descarta el catálogo y una carga en curso", async () => {
+test("memoCatalog.reset discards the catalogue and a load in progress", async () => {
   const { fn, calls } = mockFetch(() => json({ records: [drawing("a", "2026-03-01T00:00:00Z")] }));
   const get = memoCatalog(CONFIG, fn);
   expect(get.peek()).toBeNull();
@@ -113,7 +113,7 @@ test("memoCatalog.reset descarta el catálogo y una carga en curso", async () =>
   const inFlight = get();
   get.reset();
   await inFlight;
-  expect(get.peek()).toBeNull(); // la carga descartada no se guarda
+  expect(get.peek()).toBeNull(); // the discarded load is not stored
   await get();
   expect(calls).toHaveLength(3);
   expect(get.peek()).toHaveLength(1);
@@ -121,19 +121,19 @@ test("memoCatalog.reset descarta el catálogo y una carga en curso", async () =>
 
 describe("findDrawing", () => {
   const cat = ["c", "b", "a"].map((rkey) => ({ rkey }) as Drawing);
-  test("intermedio: anterior y siguiente", () => {
+  test("in the middle: previous and next", () => {
     const n = findDrawing(cat, "b");
     expect([n.current?.rkey, n.older?.rkey, n.newer?.rkey]).toEqual(["b", "a", "c"]);
   });
-  test("el más reciente: solo anterior", () => {
+  test("the newest: only previous", () => {
     const n = findDrawing(cat, "c");
     expect([n.older?.rkey, n.newer]).toEqual(["b", null]);
   });
-  test("el más antiguo: solo siguiente", () => {
+  test("the oldest: only next", () => {
     const n = findDrawing(cat, "a");
     expect([n.older, n.newer?.rkey]).toEqual([null, "b"]);
   });
-  test("rkey inexistente", () => {
+  test("rkey that does not exist", () => {
     expect(findDrawing(cat, "zz")).toEqual({ current: null, older: null, newer: null });
     expect(findDrawing([], "a").current).toBeNull();
   });

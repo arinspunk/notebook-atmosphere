@@ -7,7 +7,7 @@ const DID = "did:plc:cuaderno";
 const NOW = Date.parse("2026-11-16T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW - h * 3600_000).toISOString();
 
-/** Respuesta del cuaderno (visible sin like), publicada hace `h` horas. */
+/** A reply by the notebook (visible without a like), posted `h` hours ago. */
 function node(name: string, h: number, replies: ThreadNode[] = []): ThreadNode {
   return {
     $type: "app.bsky.feed.defs#threadViewPost",
@@ -22,22 +22,22 @@ const cards = (replies: ThreadNode[]) =>
   ]);
 
 describe("buildCards", () => {
-  test("dos respuestas directas, la más antigua primero", () => {
+  test("two direct replies, the oldest first", () => {
     expect(cards([node("b", 3), node("a", 16)])).toEqual([
       ["a", []],
       ["b", []],
     ]);
   });
 
-  test("conversación de tres niveles: A y, al mismo nivel, B y C", () => {
+  test("three-level conversation: A and, on the same level, B and C", () => {
     expect(cards([node("A", 3, [node("B", 2, [node("C", 1)])])])).toEqual([["A", ["B", "C"]]]);
   });
 
-  test("ramas mezcladas por createdAt", () => {
+  test("branches merged by createdAt", () => {
     expect(cards([node("A", 10, [node("B1", 8, [node("C1", 2)]), node("B2", 5)])])).toEqual([["A", ["B1", "B2", "C1"]]]);
   });
 
-  test("hilo de veinte niveles, sin cortes", () => {
+  test("twenty-level thread, without cuts", () => {
     let deep: ThreadNode = node("n20", 1);
     for (let i = 19; i >= 2; i--) deep = node(`n${i}`, 21 - i + 1, [deep]);
     const out = cards([node("n1", 30, [deep])]);
@@ -45,7 +45,7 @@ describe("buildCards", () => {
     expect(out[0]?.[1]).toEqual(Array.from({ length: 19 }, (_, i) => `n${i + 2}`));
   });
 
-  test("sin respuestas visibles, sin tarjetas", () => {
+  test("no visible replies, no cards", () => {
     expect(cards([])).toEqual([]);
   });
 });

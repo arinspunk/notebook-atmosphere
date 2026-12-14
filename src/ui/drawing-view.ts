@@ -1,10 +1,10 @@
 /**
- * Página de un dibujo: imagen, texto limpio, nombre, fecha, contadores,
- * navegación y tarjetas de respuestas.
+ * A drawing's page: image, cleaned text, name, date, counters,
+ * navigation and reply cards.
  *
- * Se pinta en dos partes: lo del catálogo (texto, nombre, fecha, flechas y el
- * hueco cuadrado de la imagen, si el record la trae) al momento, y lo de la red
- * (imagen, contadores y tarjetas, o el mensaje de error) cuando llega.
+ * It is rendered in two parts: what comes from the catalogue (text, name, date,
+ * arrows and the image's square slot, if the record carries one) at once, and what
+ * comes from the network (image, counters and cards, or the error message) when it arrives.
  */
 
 import type { Card } from "../cards.ts";
@@ -21,7 +21,7 @@ import { openViewer } from "./viewer.ts";
 
 export interface DrawingViewInput {
   drawing: Drawing;
-  /** `postView` del AppView (imagen y contadores). */
+  /** The AppView's `postView` (image and counters). */
   post: PostView;
   neighbours: Neighbours;
   cards: Card[];
@@ -77,7 +77,7 @@ function renderNav(n: Neighbours, i18n: I18n): HTMLElement {
   return el("nav", { class: "pager", "aria-label": i18n.t("navLabel") }, link(n.newer, "prev", "previous"), " ", hint, " ", link(n.older, "next", "next"));
 }
 
-/** Una respuesta: nombre, fecha y texto. Sin avatar, imágenes, embeds ni contadores. */
+/** A reply: name, date and text. No avatar, images, embeds or counters. */
 export function renderReply(post: PostView, config: Config, i18n: I18n, now?: number, followup = false): HTMLElement {
   const own = post.author?.did === config.did;
   const record = post.record ?? {};
@@ -95,7 +95,7 @@ export function renderReply(post: PostView, config: Config, i18n: I18n, now?: nu
   );
 }
 
-/** Tarjetas de respuestas; `null` si no hay ninguna (sin avisos de pendientes). */
+/** Reply cards; `null` if there are none (no notice about pending ones). */
 export function renderCards(cards: Card[], config: Config, i18n: I18n, now?: number): HTMLElement | null {
   if (!cards.length) return null;
   return el(
@@ -130,13 +130,13 @@ export interface DrawingShellInput {
 export interface DrawingShell {
   /** The `drawing` block: the sheet (`post` and its arrows) and, after it, the replies. */
   element: HTMLElement;
-  /** Coloca la imagen en su hueco, los contadores y las tarjetas. Returns the replies section, if any. */
+  /** Puts the image in its slot, the counters and the cards. Returns the replies section, if any. */
   fill(post: PostView, cards: Card[]): HTMLElement | null;
-  /** Pone el mensaje de error en lugar de la imagen y las respuestas. */
+  /** Puts the error message in place of the image and the replies. */
   fail(): void;
 }
 
-/** Parte del catálogo, al momento; la de la red se rellena con `fill` o `fail`. */
+/** The catalogue part, at once; the network part is filled in with `fill` or `fail`. */
 export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win = window }: DrawingShellInput): DrawingShell {
   const segments = cleanCadernoSegments(drawing.record);
   // Image slot if the record carries an image (decision 8): with the record's
@@ -172,7 +172,7 @@ export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win
   const follow = (rel: "next" | "prev") => () => nav.querySelector<HTMLAnchorElement>(`a[rel=${rel}]`)?.click();
   onSwipe(element, win, { toOlder: follow("next"), toNewer: follow("prev") });
 
-  /** Sustituye el hueco por `node` (o lo quita si es `null`). */
+  /** Replaces the slot with `node` (or removes it if `null`). */
   const replaceFigure = (node: HTMLElement | null) => {
     if (figure && node) figure.replaceWith(node);
     else if (figure) figure.remove();
@@ -207,7 +207,7 @@ export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win
   };
 }
 
-/** Las dos partes a la vez. */
+/** Both parts at once. */
 export function renderDrawing({ post, cards, ...input }: DrawingViewInput): HTMLElement {
   const shell = renderDrawingShell(input);
   shell.fill(post, cards);

@@ -1,12 +1,12 @@
 /*
- * Fuentes autoalojadas. "Caderno Letra" es Andika 6.200 (SIL, licencia OFL,
- * ver src/assets/fonts/OFL.txt) recortada a los alfabetos latinos y en WOFF2
- * con tooling/fonts.py. Lleva otro nombre porque la licencia reserva "Andika"
- * para la versión original.
+ * Self-hosted fonts. "Caderno Letra" is Andika 6.200 (SIL, OFL licence,
+ * see src/assets/fonts/OFL.txt) subset to the Latin alphabets and in WOFF2
+ * with tooling/fonts.py. It has another name because the licence reserves "Andika"
+ * for the original version.
  *
- * La CSP (`font-src 'self'`) no permite fuentes de otros orígenes ni URIs `data:`.
- * `unicode-range` es el mismo recorte que tooling/fonts.py: los emojis y lo que
- * quede fuera salen de las fuentes del sistema.
+ * The CSP (`font-src 'self'`) allows no fonts from other origins and no `data:` URIs.
+ * `unicode-range` is the same subset as tooling/fonts.py: emoji and anything
+ * left out come from the system fonts.
  */
 
 @font-face {

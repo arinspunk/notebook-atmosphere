@@ -1,5 +1,5 @@
 /**
- * Carga del catálogo desde el PDS del cuaderno, una vez por sesión de página.
+ * Loads the catalogue from the notebook's PDS, once per page session.
  */
 
 import { buildCatalog, type Drawing } from "./catalog.ts";
@@ -9,7 +9,7 @@ import { listAllRecords, type FetchFn } from "./xrpc.ts";
 
 export type CatalogState = { state: "ok"; drawings: Drawing[] } | { state: "error"; error: unknown };
 
-/** Lee todos los posts del cuaderno y devuelve el catálogo, o un estado de error. Nunca lanza. */
+/** Reads all of the notebook's posts and returns the catalogue, or an error state. Never throws. */
 export async function loadCatalog(config: Config, fetchFn: FetchFn): Promise<CatalogState> {
   try {
     const records = await listAllRecords<PostRecord>(fetchFn, config.pdsUrl, config.did, "app.bsky.feed.post");
@@ -20,23 +20,23 @@ export async function loadCatalog(config: Config, fetchFn: FetchFn): Promise<Cat
 }
 
 export interface CatalogMemo {
-  /** Carga el catálogo la primera vez y reutiliza el resultado si fue bien. */
+  /** Loads the catalogue the first time and reuses the result if it succeeded. */
   (): Promise<CatalogState>;
-  /** Los dibujos ya cargados, sin esperar; `null` si aún no hay catálogo. */
+  /** The drawings already loaded, without waiting; `null` if there is no catalogue yet. */
   peek(): Drawing[] | null;
-  /** Descarta el catálogo guardado; la siguiente llamada lo vuelve a pedir. */
+  /** Discards the stored catalogue; the next call fetches it again. */
   reset(): void;
 }
 
-/** Devuelve una función que carga el catálogo la primera vez y reutiliza el resultado si fue bien. */
+/** Returns a function that loads the catalogue the first time and reuses the result if it succeeded. */
 export function memoCatalog(config: Config, fetchFn: FetchFn): CatalogMemo {
   let pending: Promise<CatalogState> | null = null;
   let loaded: Drawing[] | null = null;
   const get = () => {
     if (!pending) {
       const p: Promise<CatalogState> = loadCatalog(config, fetchFn).then((s) => {
-        if (pending !== p) return s; // descartado mientras cargaba
-        if (s.state === "error") pending = null; // reintentar en la siguiente navegación
+        if (pending !== p) return s; // discarded while loading
+        if (s.state === "error") pending = null; // retry on the next navigation
         else loaded = s.drawings;
         return s;
       });

@@ -15,7 +15,7 @@ const CONFIG: Config = {
 const header = (init?: RequestInit) => new Headers(init?.headers).get("atproto-accept-labelers");
 
 describe("getHiddenReplies", () => {
-  test("lee hiddenReplies del PDS", async () => {
+  test("reads hiddenReplies from the PDS", async () => {
     const { fn, calls } = mockFetch(() => json(pdsThreadgate));
     const hidden = await getHiddenReplies(CONFIG, fn, "3n2hlsmfo5k2w");
     expect([...(hidden ?? [])]).toEqual(["at://did:plc:myufvpeutlocqv3tpnzsvwoe/app.bsky.feed.post/3n2hma6m3ak25"]);
@@ -24,17 +24,17 @@ describe("getHiddenReplies", () => {
     expect(calls[0]?.url.searchParams.get("rkey")).toBe("3n2hlsmfo5k2w");
   });
 
-  test("RecordNotFound (400, como Eurosky) da un conjunto vacío", async () => {
+  test("RecordNotFound (400, as on Eurosky) gives an empty set", async () => {
     const { fn } = mockFetch(() => json({ error: "RecordNotFound", message: "Could not locate record" }, 400));
     expect(await getHiddenReplies(CONFIG, fn, "x")).toEqual(new Set());
   });
 
-  test("404 da un conjunto vacío", async () => {
+  test("404 gives an empty set", async () => {
     const { fn } = mockFetch(() => json({ error: "NotFound" }, 404));
     expect(await getHiddenReplies(CONFIG, fn, "x")).toEqual(new Set());
   });
 
-  test("otro error da null (todas las ajenas pendientes)", async () => {
+  test("any other error gives null (all replies by others pending)", async () => {
     for (const res of [json({ error: "InternalServerError" }, 500), json({ error: "InvalidRequest" }, 400)]) {
       const { fn } = mockFetch(() => res);
       expect(await getHiddenReplies(CONFIG, fn, "x")).toBeNull();
@@ -46,8 +46,8 @@ describe("getHiddenReplies", () => {
   });
 });
 
-describe("cliente del AppView", () => {
-  test("getPostThread envía la cabecera de labelers y los parámetros", async () => {
+describe("AppView client", () => {
+  test("getPostThread sends the labelers header and the parameters", async () => {
     const { fn, calls } = mockFetch(() => json(threadBsky));
     const t = await getThread(CONFIG, fn, "at://x/app.bsky.feed.post/y");
     expect(t.post?.uri).toContain("3n2hlsmfo5k2w");
@@ -56,13 +56,13 @@ describe("cliente del AppView", () => {
     expect(calls[0]?.url.searchParams.get("parentHeight")).toBe("0");
   });
 
-  test("getPosts envía la cabecera de labelers", async () => {
+  test("getPosts sends the labelers header", async () => {
     const { fn, calls } = mockFetch(() => json({ posts: [] }));
     await getPosts(CONFIG, fn, ["at://a"]);
     expect(header(calls[0]?.init)).toBe(BLUESKY_MODERATION_LABELER);
   });
 
-  test("getPostThread sin thread lanza", async () => {
+  test("getPostThread without a thread throws", async () => {
     const { fn } = mockFetch(() => json({}));
     await expect(getThread(CONFIG, fn, "at://x")).rejects.toThrow();
   });

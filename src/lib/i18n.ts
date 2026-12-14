@@ -1,35 +1,35 @@
 /**
- * Textos de la interfaz: diccionarios por idioma, cadenas sobrescribibles y
- * plurales con `Intl.PluralRules`. Sin DOM, para poder probarlo fuera del navegador.
+ * Interface strings: dictionaries per language, overridable strings and
+ * plurals with `Intl.PluralRules`. No DOM, so that it can be tested outside the browser.
  *
- * Adaptado de `src/i18n.ts` de atproto-comments
+ * Adapted from `src/i18n.ts` in atproto-comments
  * (https://github.com/arinspunk/atproto-comments, commit dd311b7).
- * Copyright (c) 2026 arinspunk. Licencia MIT.
+ * Copyright (c) 2026 arinspunk. MIT License.
  */
 
-/** Formas de una cadena con número, por categoría de `Intl.PluralRules`. */
+/** Forms of a string with a number, by `Intl.PluralRules` category. */
 export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
 const GL = {
-  // Fechas
+  // Dates
   now: "agora",
   minutes: "m",
   hours: "h",
   days: "d",
   months: "me",
-  /** Patrón de la fecha relativa; `{t}` es "16 h", "2 d"… No se aplica a "agora" ni a la fecha corta. */
+  /** Pattern of the relative date; `{t}` is "16 h", "2 d"… Not used for "agora" or the short date. */
   relative: "há {t}",
-  // Autoría
+  // Authorship
   genericName: "o caderno",
   /** Between the name and the date in a byline: "Toquinho, há 16 h". */
   bylineSeparator: ", ",
-  // Contadores
+  // Counters
   likes: { one: "Fiz feliz a {n} amiga 🥰", other: "Fiz feliz a {n} amigas 🥰" } as PluralForms,
   shared: { one: "Partilhado {n} vez", other: "Partilhado {n} vezes" } as PluralForms,
   /** Name of the notebook, in the header until there is a logo. */
   siteName: "caderno",
-  // Navegación
-  /** Nombre accesible de la navegación entre desenhos. */
+  // Navigation
+  /** Accessible name of the navigation between drawings. */
   navLabel: "Navegação entre desenhos",
   previous: "Anterior",
   next: "Seguinte",
@@ -44,7 +44,7 @@ const GL = {
   viewImage: "Ver o desenho em grande",
   /** Close button of the viewer. */
   close: "Fechar",
-  // Estados
+  // Status messages
   loading: "A carregar…",
   error: "Não foi possível carregar o caderno.",
   threadError: "Não foi possível carregar este desenho.",
@@ -52,30 +52,30 @@ const GL = {
   notFound: "Este desenho não existe.",
 };
 
-/** Clave de una cadena de la interfaz. */
+/** Key of an interface string. */
 export type StringKey = keyof typeof GL;
 
-/** Claves cuyo valor tiene formas de plural. */
+/** Keys whose value has plural forms. */
 export type PluralKey = { [K in StringKey]: (typeof GL)[K] extends PluralForms ? K : never }[StringKey];
 
-/** Claves de cadenas simples. */
+/** Keys of simple strings. */
 export type SimpleKey = Exclude<StringKey, PluralKey>;
 
 export type Dictionary = { [K in StringKey]: K extends PluralKey ? PluralForms : string };
 
-/** Idiomas con diccionario incluido. */
+/** Languages with a built-in dictionary. */
 export const DICTIONARIES: Record<string, Dictionary> = { gl: GL };
 
 export const DEFAULT_LANG = "gl";
 
-/** Interfaz resuelta para un idioma. */
+/** Interface resolved for one language. */
 export interface I18n {
-  /** Idioma del diccionario usado (el pedido o `gl`). */
+  /** Language of the dictionary used (the one asked for, or `gl`). */
   lang: string;
-  /** Locale BCP 47 para `Intl` (fechas y plurales). */
+  /** BCP 47 locale for `Intl` (dates and plurals). */
   locale: string;
   t(key: SimpleKey, vars?: Record<string, string | number>): string;
-  /** Cadena con número: elige la forma de plural de `n` y rellena `{n}`. */
+  /** String with a number: picks the plural form of `n` and fills in `{n}`. */
   tn(key: PluralKey, n: number, vars?: Record<string, string | number>): string;
 }
 
@@ -90,7 +90,7 @@ function isPluralForms(value: unknown): value is PluralForms {
   return typeof (value as { other?: unknown }).other === "string" && entries.every(([, v]) => typeof v === "string");
 }
 
-/** Se queda solo con claves conocidas y valores del tipo correcto. Lo que no sea un objeto da `{}`. */
+/** Keeps only known keys and values of the right type. Anything that is not an object gives `{}`. */
 export function pickStrings(value: unknown): Partial<Dictionary> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
   const out: Record<string, unknown> = {};
@@ -101,7 +101,7 @@ export function pickStrings(value: unknown): Partial<Dictionary> {
   return out as Partial<Dictionary>;
 }
 
-/** Locale válido para `Intl`, o `fallback` si está vacío o no se admite. */
+/** A valid locale for `Intl`, or `fallback` if it is empty or not supported. */
 export function resolveLocale(raw: string | null | undefined, fallback: string): string {
   if (!raw) return fallback;
   try {
@@ -119,8 +119,8 @@ function fill(str: string, vars?: Record<string, string | number>): string {
 }
 
 /**
- * Construye la interfaz para `lang`, con `gl` como base y como idioma de
- * reserva, y con las cadenas sobrescritas encima.
+ * Builds the interface for `lang`, with `gl` as the base and fallback
+ * language, and the overridden strings on top.
  */
 export function createI18n(lang: string | undefined, overrides?: unknown): I18n {
   const code = (lang ?? "").split("-")[0]?.toLowerCase() ?? "";

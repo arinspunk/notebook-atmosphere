@@ -1,5 +1,5 @@
 /**
- * Lecturas del AppView (hilo y posts) y del threadgate del cuaderno en su PDS.
+ * Reads from the AppView (thread and posts) and of the notebook's threadgate in its PDS.
  */
 
 import type { Config } from "./config.ts";
@@ -7,18 +7,18 @@ import type { PostView, RepoRecord, ThreadgateRecord, ThreadNode } from "./lib/t
 import { hiddenUris } from "./lib/thread.ts";
 import { XrpcError, xrpcGet, type FetchFn } from "./xrpc.ts";
 
-/** Labeler de moderación de Bluesky; se pide siempre para no depender de los de cada AppView. */
+/** Bluesky's moderation labeler; always requested so as not to depend on each AppView's own. */
 export const BLUESKY_MODERATION_LABELER = "did:plc:ar7c4by46qjdydhdevvrndac";
 export const LABELER_HEADERS = { "atproto-accept-labelers": BLUESKY_MODERATION_LABELER };
 
-/** Máximo de URIs por llamada a `getPosts`. */
+/** Maximum URIs per `getPosts` call. */
 export const GET_POSTS_BATCH = 25;
 
 export function postUri(did: string, rkey: string): string {
   return `at://${did}/app.bsky.feed.post/${rkey}`;
 }
 
-/** `getPostThread` con `depth=1000` y `parentHeight=0`. Lanza `XrpcError` si falla. */
+/** `getPostThread` with `depth=1000` and `parentHeight=0`. Throws `XrpcError` if it fails. */
 export async function getThread(config: Config, fetchFn: FetchFn, uri: string): Promise<ThreadNode> {
   const res = await xrpcGet<{ thread?: ThreadNode }>(
     fetchFn,
@@ -31,7 +31,7 @@ export async function getThread(config: Config, fetchFn: FetchFn, uri: string): 
   return res.thread;
 }
 
-/** `getPosts` en lotes de 25. Lanza `XrpcError` si falla algún lote. */
+/** `getPosts` in batches of 25. Throws `XrpcError` if any batch fails. */
 export async function getPosts(config: Config, fetchFn: FetchFn, uris: string[]): Promise<PostView[]> {
   const batches: string[][] = [];
   for (let i = 0; i < uris.length; i += GET_POSTS_BATCH) batches.push(uris.slice(i, i + GET_POSTS_BATCH));
@@ -44,9 +44,9 @@ export async function getPosts(config: Config, fetchFn: FetchFn, uris: string[])
 }
 
 /**
- * `hiddenReplies` del threadgate del dibujo, leído del PDS del cuaderno.
- * Si el record no existe (400 `RecordNotFound` en Eurosky, o 404) devuelve un
- * conjunto vacío; ante cualquier otro error devuelve `null` (fallo cerrado).
+ * `hiddenReplies` of the drawing's threadgate, read from the notebook's PDS.
+ * If the record does not exist (400 `RecordNotFound` on Eurosky, or 404) it returns an
+ * empty set; on any other error it returns `null` (fail closed).
  */
 export async function getHiddenReplies(config: Config, fetchFn: FetchFn, rkey: string): Promise<Set<string> | null> {
   try {

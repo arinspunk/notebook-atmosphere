@@ -1,11 +1,11 @@
 import type { FetchFn } from "../src/xrpc.ts";
 
-/** Respuesta JSON simulada. */
+/** A fake JSON response. */
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-/** `fetch` simulado que guarda las URLs pedidas y responde con `handler`. */
+/** A fake `fetch` that records the requested URLs and answers with `handler`. */
 export function mockFetch(handler: (url: URL, init?: RequestInit) => Response | Promise<Response>) {
   const calls: Array<{ url: URL; init?: RequestInit }> = [];
   const fn: FetchFn = async (input, init) => {

@@ -1,12 +1,12 @@
 /**
- * Cliente XRPC mínimo para endpoints públicos (GET, sin sesión).
+ * Minimal XRPC client for public endpoints (GET, no session).
  */
 
 import type { RepoRecord } from "./lib/types.ts";
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** Error de una llamada XRPC: `status` HTTP (0 si falló la red) y el `error` del cuerpo si lo hay. */
+/** Error from an XRPC call: the HTTP `status` (0 if the network failed) and the body's `error`, if any. */
 export class XrpcError extends Error {
   constructor(
     readonly status: number,
@@ -19,7 +19,7 @@ export class XrpcError extends Error {
 
 type Params = Record<string, string | number | string[] | undefined>;
 
-/** URL de un método XRPC con sus parámetros (los arrays se repiten: `uris=a&uris=b`). */
+/** URL of an XRPC method with its parameters (arrays repeat: `uris=a&uris=b`). */
 export function xrpcUrl(base: string, nsid: string, params: Params = {}): string {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -31,7 +31,7 @@ export function xrpcUrl(base: string, nsid: string, params: Params = {}): string
   return `${base.replace(/\/+$/, "")}/xrpc/${nsid}${q ? `?${q}` : ""}`;
 }
 
-/** GET a un método XRPC. Lanza `XrpcError` si la red falla, la respuesta no es 2xx o el JSON no es válido. */
+/** GET to an XRPC method. Throws `XrpcError` if the network fails, the response is not 2xx or the JSON is not valid. */
 export async function xrpcGet<T>(
   fetchFn: FetchFn,
   base: string,
@@ -49,7 +49,7 @@ export async function xrpcGet<T>(
   try {
     body = await res.json();
   } catch {
-    throw new XrpcError(res.status, undefined, `XRPC ${res.status}: respuesta no JSON`);
+    throw new XrpcError(res.status, undefined, `XRPC ${res.status}: response is not JSON`);
   }
   if (!res.ok) {
     const b = body as { error?: unknown; message?: unknown } | null;
@@ -68,10 +68,10 @@ interface ListRecordsPage<T> {
 }
 
 /**
- * Recorre `com.atproto.repo.listRecords` de una colección, del record más
- * reciente al más antiguo. Para cuando no hay `cursor`, cuando una página llega
- * vacía (el PDS de Eurosky devuelve `cursor` también en la última página) o
- * cuando `stop` devuelve `true` para un record (ese record no se incluye).
+ * Walks `com.atproto.repo.listRecords` for a collection, from the newest record
+ * to the oldest. Stops when there is no `cursor`, when a page arrives empty
+ * (the Eurosky PDS returns a `cursor` on the last page too) or when `stop`
+ * returns `true` for a record (that record is not included).
  */
 export async function listAllRecords<T>(
   fetchFn: FetchFn,

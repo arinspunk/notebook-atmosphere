@@ -1,26 +1,26 @@
 /**
- * Configuración del cuaderno. Para usar otro cuaderno o AppView, cambia estos
- * valores y vuelve a publicar.
+ * The notebook's configuration. To use another notebook or AppView, change these
+ * values and publish again.
  */
 
-/** Asociación entre un hashtag (sin `#`, sin distinguir mayúsculas) y el nombre que se muestra. */
+/** Mapping from a hashtag (without `#`, case-insensitive) to the name shown. */
 export interface NombreTag {
   tag: string;
   nombre: string;
 }
 
 export interface Config {
-  /** DID de la cuenta del cuaderno. */
+  /** DID of the notebook's account. */
   did: string;
-  /** PDS del cuaderno (records: posts, likes, threadgates). */
+  /** The notebook's PDS (records: posts, likes, threadgates). */
   pdsUrl: string;
-  /** AppView para hilos, perfiles, contadores e imágenes. */
+  /** AppView for threads, profiles, counters and images. */
   appviewUrl: string;
-  /** Idioma de la interfaz; sin diccionario propio se usa `gl`. */
+  /** Interface language; without a dictionary of its own, `gl` is used. */
   lang: string;
-  /** Cadenas sueltas que sobrescriben las del diccionario. */
+  /** Single strings that override the dictionary's. */
   strings?: Record<string, string | Record<string, string>>;
-  /** Lista de tags de nombre; el primero que coincida da el nombre del dibujo o la respuesta. */
+  /** List of name tags; the first one that matches gives the name of the drawing or the reply. */
   nombres: NombreTag[];
 }
 
@@ -28,8 +28,8 @@ export const APPVIEW_BLUESKY = "https://public.api.bsky.app";
 export const APPVIEW_BLACKSKY = "https://api.blacksky.community";
 
 /**
- * Cuenta de pruebas (usoritual.com en Eurosky). No es la definitiva: cambia
- * `did` y `pdsUrl` cuando exista la cuenta del cuaderno.
+ * Test account (usoritual.com on Eurosky). Not the final one: change
+ * `did` and `pdsUrl` when the notebook's account exists.
  */
 export const config: Config = {
   did: "did:plc:t3q3ylsnsser3o74xz42sdqk",

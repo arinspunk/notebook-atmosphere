@@ -37,7 +37,7 @@
   font-style: normal;
   line-height: var(--note-line);
   white-space: pre-line;
-  overflow-wrap: anywhere; /* las URLs largas de respuestas ajenas no desbordan en móvil */
+  overflow-wrap: anywhere; /* long URLs in replies by others do not overflow on a phone */
 }
 
 /* The byline, below the text, right-aligned, as in Figma. */

@@ -5,7 +5,7 @@ import { cspDirectives, cspFromNetlifyToml } from "../tooling/csp.ts";
 
 const origin = (url: string) => new URL(url).origin;
 
-/** Problemas de la política frente a la configuración del sitio; vacío si está bien. */
+/** The policy's problems against the site's configuration; empty if it is fine. */
 function problems(policy: string, pdsUrl = config.pdsUrl, appviewUrl = config.appviewUrl): string[] {
   const d = cspDirectives(policy);
   const out: string[] = [];
@@ -30,29 +30,29 @@ function problems(policy: string, pdsUrl = config.pdsUrl, appviewUrl = config.ap
 describe("Content-Security-Policy", () => {
   const policy = cspFromNetlifyToml(netlifyToml);
 
-  test("netlify.toml cumple la política con la configuración actual", () => {
+  test("netlify.toml meets the policy with the current configuration", () => {
     expect(problems(policy)).toEqual([]);
   });
 
-  test("falla si cambia el PDS sin cambiar la política", () => {
+  test("fails if the PDS changes without changing the policy", () => {
     expect(problems(policy, "https://otro-pds.example")).toEqual([expect.stringMatching(/^connect-src/)]);
   });
 
-  test("falla si sobra un origen en connect-src", () => {
+  test("fails if connect-src has an extra origin", () => {
     const extra = policy.replace("connect-src ", "connect-src https://extra.example ");
     expect(problems(extra)).toEqual([expect.stringMatching(/^connect-src/)]);
   });
 
-  test("cambiar a Blacksky no exige tocar la política", () => {
+  test("switching to Blacksky does not require touching the policy", () => {
     expect(problems(policy, config.pdsUrl, APPVIEW_BLACKSKY)).toEqual([]);
   });
 
-  test("falla con 'unsafe-inline' o una fuente de terceros", () => {
+  test("fails with 'unsafe-inline' or a third-party source", () => {
     expect(problems(policy.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'"))).toContain("style-src: unsafe");
     expect(problems(policy.replace("font-src 'self'", "font-src 'self' https://fonts.gstatic.com"))).toEqual([expect.stringMatching(/^font-src/)]);
   });
 
-  test("sin la línea de la CSP, error claro", () => {
+  test("without the CSP line, a clear error", () => {
     expect(() => cspFromNetlifyToml("[build]\n  publish = \"dist\"\n")).toThrow(/Content-Security-Policy/);
   });
 });

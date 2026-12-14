@@ -13,8 +13,8 @@ import { json, mockFetch } from "./helpers.ts";
 
 const DID = "did:plc:t3q3ylsnsser3o74xz42sdqk";
 const XULIO = "did:plc:myufvpeutlocqv3tpnzsvwoe";
-const CUT = `at://${DID}/app.bsky.feed.post/3mxuf5ysuns2m`; // donde Blacksky corta el hilo real
-const PENDING_PARENT = `at://${XULIO}/app.bsky.feed.post/3mwtnl5guwc2v`; // con like en el fixture
+const CUT = `at://${DID}/app.bsky.feed.post/3mxuf5ysuns2m`; // where Blacksky cuts the real thread
+const PENDING_PARENT = `at://${XULIO}/app.bsky.feed.post/3mwtnl5guwc2v`; // liked in the fixture
 
 const likeRecords = (pdsLikes as { records: RepoRecord<LikeRecord>[] }).records;
 function likes(except: string[] = []) {
@@ -27,7 +27,7 @@ function likes(except: string[] = []) {
 }
 const clone = (src: unknown): ThreadNode => structuredClone((src as { thread: ThreadNode }).thread);
 
-/** Subhilo de `uri` sacado del hilo completo de Bluesky, como lo devolvería getPostThread. */
+/** Subthread of `uri` taken from the full Bluesky thread, as getPostThread would return it. */
 function subthread(full: ThreadNode, uri: string): ThreadNode {
   const stack = [full];
   while (stack.length) {
@@ -51,7 +51,7 @@ const uris = (t: { replies: { post: { uri?: string }; replies: unknown[] }[] }):
 describe("resolveContinuations", () => {
   const input = (over: Partial<ModerationInput> = {}): ModerationInput => ({ did: DID, likes: likes(), hidden: new Set(), ...over });
 
-  test("recupera el hilo completo de Blacksky", async () => {
+  test("recovers the full thread from Blacksky", async () => {
     const asked: string[] = [];
     const full = clone(realBsky);
     const result = await resolveContinuations(clone(realBlacksky), input(), async (u) => {
@@ -67,7 +67,7 @@ describe("resolveContinuations", () => {
     expect(result.truncated).toEqual([]);
   });
 
-  test("no pide nada bajo una respuesta pendiente", async () => {
+  test("fetches nothing under a pending reply", async () => {
     const asked: string[] = [];
     await resolveContinuations(clone(realBlacksky), input({ likes: likes([PENDING_PARENT]) }), async (u) => {
       asked.push(u);
@@ -76,7 +76,7 @@ describe("resolveContinuations", () => {
     expect(asked).toEqual([]);
   });
 
-  test("un fallo deja la rama sin descendientes", async () => {
+  test("a failure leaves the branch without descendants", async () => {
     const result = await resolveContinuations(clone(realBlacksky), input(), async () => {
       throw new Error("500");
     });
@@ -84,8 +84,8 @@ describe("resolveContinuations", () => {
     expect(result.truncated).toEqual([]);
   });
 
-  test("continuación que vuelve a llegar cortada se repite", async () => {
-    // Cada continuación devuelve solo un nivel, cortado otra vez.
+  test("a continuation that arrives cut again is repeated", async () => {
+    // Each continuation returns only one level, cut again.
     const full = clone(realBsky);
     const asked: string[] = [];
     const result = await resolveContinuations(clone(realBlacksky), input(), async (u) => {
@@ -124,32 +124,32 @@ describe("loadDrawing", () => {
     ["bsky", drawingBsky],
     ["blacksky", drawingBlacksky],
   ] as const) {
-    test(`dibujo real (${name}): solo la rama aprobada, aplanada`, async () => {
+    test(`real drawing (${name}): only the approved branch, flattened`, async () => {
       const { fn } = server(fx);
       const d = await loadDrawing({ config: config("https://appview.example"), fetchFn: fn, storage: null, rkey: "3n2hlsmfo5k2w" });
       expect(cardUris(d)).toEqual([["3n2hlyc7pv225", ["3n2hlzjt2l225", "3n2hm4byxe225", "3n2hm4uuazc2l"]]]);
     });
   }
 
-  test("likes caídos: solo respuestas del cuaderno con padre visible (ninguna aquí)", async () => {
+  test("likes down: only the notebook's replies with a visible parent (none here)", async () => {
     const { fn } = server(drawingBsky, { likesDown: true });
     const d = await loadDrawing({ config: config("https://appview.example"), fetchFn: fn, storage: null, rkey: "3n2hlsmfo5k2w" });
     expect(cardUris(d)).toEqual([]);
   });
 
-  test("threadgate no disponible: ninguna ajena se ve", async () => {
+  test("threadgate unavailable: no reply by others is shown", async () => {
     const { fn } = server(drawingBsky, { threadgate: json({ error: "InternalServerError" }, 500) });
     const d = await loadDrawing({ config: config("https://appview.example"), fetchFn: fn, storage: null, rkey: "3n2hlsmfo5k2w" });
     expect(cardUris(d)).toEqual([]);
   });
 
-  test("hilo, likes y threadgate se piden en paralelo", async () => {
+  test("thread, likes and threadgate are fetched in parallel", async () => {
     const { fn, calls } = server(drawingBsky);
     await loadDrawing({ config: config("https://appview.example"), fetchFn: fn, storage: null, rkey: "3n2hlsmfo5k2w" });
     expect(calls.slice(0, 3).map((c) => c.url.pathname.split(".").pop()).sort()).toEqual(["getPostThread", "getRecord", "listRecords"]);
   });
 
-  test("hilo que falla: estado de error", async () => {
+  test("failing thread: error state", async () => {
     const { fn } = mockFetch((url) => (url.pathname.endsWith("getPostThread") ? json({ error: "NotFound" }, 400) : json({ records: [] })));
     expect((await loadDrawing({ config: config("https://appview.example"), fetchFn: fn, storage: null, rkey: "x" })).state).toBe("error");
   });
@@ -175,7 +175,7 @@ describe("memoDrawings (2.1)", () => {
     return { memo, calls, clock, threads };
   }
 
-  test("a los 59 s no hace peticiones; a los 60 s las repite", async () => {
+  test("at 59 s it makes no requests; at 60 s it repeats them", async () => {
     const { memo, calls, clock, threads } = setup();
     const first = await memo.load(RKEY);
     expect(first.state).toBe("ok");
@@ -190,7 +190,7 @@ describe("memoDrawings (2.1)", () => {
     expect(calls.length).toBe(2 * n);
   });
 
-  test("dos llamadas simultáneas hacen una sola carga", async () => {
+  test("two simultaneous calls make a single load", async () => {
     const { memo, calls, threads } = setup();
     const [a, b] = await Promise.all([memo.load(RKEY), memo.load(RKEY)]);
     expect(a).toBe(b);
@@ -198,7 +198,7 @@ describe("memoDrawings (2.1)", () => {
     expect(calls.filter((c) => c.url.pathname.endsWith("getRecord"))).toHaveLength(1);
   });
 
-  test("un hilo fallido no se guarda y el siguiente intento vuelve a pedir", async () => {
+  test("a failed thread is not stored and the next attempt fetches again", async () => {
     let down = true;
     const { memo, threads } = setup({ threadDown: () => down });
     expect((await memo.load(RKEY)).state).toBe("error");
@@ -207,7 +207,7 @@ describe("memoDrawings (2.1)", () => {
     expect(threads()).toBe(2);
   });
 
-  test("un reloj que retrocede invalida la entrada", async () => {
+  test("a clock that goes backwards invalidates the entry", async () => {
     const { memo, clock, threads } = setup();
     await memo.load(RKEY);
     clock.t = T0 - 1;
@@ -215,7 +215,7 @@ describe("memoDrawings (2.1)", () => {
     expect(threads()).toBe(2);
   });
 
-  test("clear() vacía la memoria", async () => {
+  test("clear() empties the memory", async () => {
     const { memo, threads } = setup();
     await memo.load(RKEY);
     memo.clear();
@@ -223,17 +223,17 @@ describe("memoDrawings (2.1)", () => {
     expect(threads()).toBe(2);
   });
 
-  test("la edad se cuenta desde el lanzamiento, no desde que termina", async () => {
+  test("the age counts from the start, not from when it ends", async () => {
     const { memo, clock, threads } = setup();
     const p = memo.load(RKEY);
-    clock.t = T0 + 30_000; // la carga termina tarde
+    clock.t = T0 + 30_000; // the load ends late
     await p;
     clock.t = T0 + 60_000;
     await memo.load(RKEY);
     expect(threads()).toBe(2);
   });
 
-  test("cada rkey tiene su entrada", async () => {
+  test("each rkey has its own entry", async () => {
     const { memo, threads } = setup();
     await memo.load(RKEY);
     await memo.load("otro");

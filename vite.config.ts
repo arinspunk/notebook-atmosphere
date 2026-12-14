@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 import { cspFromNetlifyToml } from "./tooling/csp.ts";
 
-/** La misma CSP que publica Netlify, para verla aplicada en `npm run preview`. */
+/** The same CSP that Netlify publishes, to see it applied in `npm run preview`. */
 const csp = cspFromNetlifyToml(readFileSync(new URL("./netlify.toml", import.meta.url), "utf8"));
 
 export default defineConfig({
   base: "./",
   build: {
-    // Nunca incrustar assets como URIs `data:`: la CSP no admite `data:` en
-    // `img-src` ni en `font-src`.
+    // Never inline assets as `data:` URIs: the CSP does not allow `data:` in
+    // `img-src` or `font-src`.
     assetsInlineLimit: 0,
   },
   preview: {

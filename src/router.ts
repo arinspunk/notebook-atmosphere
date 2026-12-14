@@ -1,11 +1,11 @@
 /**
- * Rutas por hash: `#/` (dibujo más reciente), `#/d/<rkey>` (un dibujo) e
- * `#/indice`. Cualquier otra cosa va a la home.
+ * Hash routes: `#/` (newest drawing), `#/d/<rkey>` (one drawing) and
+ * `#/indice`. Anything else goes to the home page.
  */
 
 export type Route = { name: "home" } | { name: "drawing"; rkey: string } | { name: "index" };
 
-/** rkey válido de atproto (record key): 1-512 caracteres de este conjunto, ni `.` ni `..`. */
+/** A valid atproto rkey (record key): 1-512 characters from this set, neither `.` nor `..`. */
 const RKEY = /^[A-Za-z0-9._:~-]{1,512}$/;
 
 export function parseRoute(hash: string): Route {
@@ -19,7 +19,7 @@ export function parseRoute(hash: string): Route {
     } catch {
       rkey = m[1];
     }
-    // Un rkey imposible se trata como dibujo no encontrado, no como la home.
+    // An impossible rkey is treated as a drawing not found, not as the home page.
     return { name: "drawing", rkey: RKEY.test(rkey) && rkey !== "." && rkey !== ".." ? rkey : "" };
   }
   return { name: "home" };

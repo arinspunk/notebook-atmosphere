@@ -5,7 +5,7 @@ import { readCssDir, readProjectBytes, readProjectFile } from "./files.ts";
 const themeCss = readProjectFile("src/styles/theme.css");
 const baseCss = readProjectFile("src/styles/base.css");
 
-/** Todos los nombres de color de CSS. */
+/** All CSS colour names. */
 const NAMED_COLORS = new Set(
   (
     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse " +
@@ -22,7 +22,7 @@ const NAMED_COLORS = new Set(
   ).split(" "),
 );
 
-/** Colores literales en las declaraciones de `css` (sin contar los `var(...)`). */
+/** Literal colours in the declarations of `css` (not counting `var(...)`). */
 function literalColors(css: string): string[] {
   const found: string[] = [];
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -43,7 +43,7 @@ function noteColors(props: Map<string, string>): string[] {
   return [...props.keys()].filter((k) => /^color-note-\d+$/.test(k));
 }
 
-/** Pares texto/fondo o foco/fondo por debajo del mínimo; vacío si todo cumple. */
+/** Text/background or focus/background pairs below the minimum; empty if all pass. */
 function contrastProblems(css: string): string[] {
   const props = cssCustomProperties(css);
   const color = (name: string) => resolveToken(props, name);
@@ -66,7 +66,7 @@ function contrastProblems(css: string): string[] {
 /** Decorative colours: never for text or focus (the accent, and page-background-drawings' drawings). */
 const DECORATIVE = ["color-accent", "color-bg-drawings"];
 
-/** Declaraciones de texto o foco que usan un color decorativo. */
+/** Text or focus declarations that use a decorative colour. */
 function accentAsText(css: string): string[] {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const tokens = DECORATIVE.join("|");
@@ -74,15 +74,15 @@ function accentAsText(css: string): string[] {
   return [...clean.matchAll(re)].map((m) => m[1]!.trim());
 }
 
-describe("contraste de los tokens de color", () => {
-  test("la función de contraste: 21:1, 1:1 y formatos", () => {
+describe("contrast of the colour tokens", () => {
+  test("the contrast function: 21:1, 1:1 and formats", () => {
     expect(contrastRatio("#000", "#fff")).toBeCloseTo(21, 5);
     expect(contrastRatio("#fff", "#ffffff")).toBe(1);
     expect(parseHex("#290074")).toEqual([0x29, 0x00, 0x74]);
-    expect(() => parseHex("rgb(0 0 0)")).toThrow(/hexadecimal/);
+    expect(() => parseHex("rgb(0 0 0)")).toThrow(/not a hex colour/);
   });
 
-  test("theme.css: textos al menos 4,5:1 y foco al menos 3:1 sobre la hoja y el fondo", () => {
+  test("theme.css: text at least 4.5:1 and focus at least 3:1 on the sheet and the background", () => {
     expect(contrastProblems(themeCss)).toEqual([]);
   });
 
@@ -104,7 +104,7 @@ describe("contraste de los tokens de color", () => {
     expect(inkOnDrawings(darker)).toBeLessThan(4.5);
   });
 
-  test("falla si un texto o el foco pasan al acento decorativo", () => {
+  test("fails if a text or the focus moves to the decorative accent", () => {
     expect(contrastProblems(themeCss.replace("--color-link: var(--color-ink);", "--color-link: var(--color-accent);"))).toEqual([
       expect.stringMatching(/^--color-link sobre --color-surface/),
       expect.stringMatching(/^--color-link sobre --color-bg/),
@@ -112,7 +112,7 @@ describe("contraste de los tokens de color", () => {
     expect(contrastProblems(themeCss.replace("--color-focus: var(--color-ink);", "--color-focus: var(--color-accent);"))).toHaveLength(2);
   });
 
-  test("ningún componente ni base.css ni layout.css usa un color decorativo para texto o foco", () => {
+  test("no component, nor base.css, nor layout.css uses a decorative colour for text or focus", () => {
     const components = readCssDir("src/styles/components");
     expect(Object.keys(components).length).toBeGreaterThan(0);
     const layoutCss = readProjectFile("src/styles/layout.css");
@@ -228,12 +228,12 @@ describe("sticky notes (reply-notes)", () => {
   });
 });
 
-describe("colores en los componentes", () => {
-  test("los componentes no usan colores literales; el comprobador los detecta", () => {
+describe("colours in the components", () => {
+  test("components use no literal colours; the checker detects them", () => {
     const files = readCssDir("src/styles/components");
     expect(Object.keys(files).length).toBe(12);
     for (const [f, css] of Object.entries(files)) {
-      expect(css.trim(), f).not.toBe(""); // si la lectura falla, el test no puede pasar en vacío
+      expect(css.trim(), f).not.toBe(""); // if reading fails, the test cannot pass on empty input
       expect(literalColors(css), f).toEqual([]);
     }
     expect(literalColors(".x { color: white; }")).toEqual(["white"]);

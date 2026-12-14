@@ -1,5 +1,5 @@
 /*
- * Bloque `byline`: nombre y fecha. Lo colocan `post__byline`, `reply__footer` y `post-card__byline`.
+ * `byline` block: name and date. Placed by `post__byline`, `reply__footer` and `post-card__byline`.
  * Inline text, not a flex row: the separator (", ") must sit right after the
  * name, which a flex `gap` would push apart.
  */
@@ -13,7 +13,7 @@
   font-size: var(--font-size-sm);
 }
 
-/* Autoría del dibujo: más grande y con la fecha sin atenuar. */
+/* The drawing's authorship: larger, and with the date not dimmed. */
 .byline--large {
   font-size: var(--font-size-lg);
   line-height: var(--line);

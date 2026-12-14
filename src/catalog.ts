@@ -1,6 +1,6 @@
 /**
- * Catálogo de dibujos: qué posts del cuaderno son dibujos, a quién se
- * atribuyen y en qué orden van. Funciones puras, sin DOM ni red.
+ * Drawing catalogue: which of the notebook's posts are drawings, who they are
+ * attributed to and in what order they go. Pure functions, no DOM or network.
  */
 
 import type { NombreTag } from "./config.ts";
@@ -14,16 +14,16 @@ export interface Drawing {
   uri: string;
   cid?: string;
   record: PostRecord;
-  /** Nombre de la lista, o `null` si ningún tag coincide (se muestra el genérico). */
+  /** Name from the list, or `null` if no tag matches (the generic one is shown). */
   nombre: string | null;
 }
 
-/** rkey de una AT-URI (`at://did/coleccion/rkey`). */
+/** rkey of an AT-URI (`at://did/collection/rkey`). */
 export function rkeyOf(uri: string): string {
   return uri.slice(uri.lastIndexOf("/") + 1);
 }
 
-/** Si el post es un dibujo: lleva `#caderno` (facets o `tags[]`) y no es respuesta. */
+/** Whether the post is a drawing: it carries `#caderno` (facets or `tags[]`) and is not a reply. */
 export function isDrawing(record: PostRecord | undefined): boolean {
   if (!record || typeof record !== "object") return false;
   if (record.reply) return false;
@@ -31,9 +31,9 @@ export function isDrawing(record: PostRecord | undefined): boolean {
 }
 
 /**
- * Nombre de la entrada de la lista cuyo tag lleve el post (comparando tras
- * normalizar a NFC y en minúsculas), o `null`. Si coincide más de una, gana la
- * que aparece antes en la lista.
+ * Name of the list entry whose tag the post carries (comparing after
+ * normalising to NFC and lower case), or `null`. If more than one matches, the
+ * one that comes first in the list wins.
  */
 export function attributeName(record: PostRecord | undefined, nombres: NombreTag[]): string | null {
   const tags = new Set(postTags(record));
@@ -43,7 +43,7 @@ export function attributeName(record: PostRecord | undefined, nombres: NombreTag
   return null;
 }
 
-/** Del más reciente al más antiguo por `createdAt`; a igual fecha (o sin fecha válida), rkey descendente. */
+/** From newest to oldest by `createdAt`; on the same date (or no valid date), rkey descending. */
 export function compareDrawings(a: Drawing, b: Drawing): number {
   const ta = Date.parse(a.record.createdAt ?? "");
   const tb = Date.parse(b.record.createdAt ?? "");
@@ -54,22 +54,22 @@ export function compareDrawings(a: Drawing, b: Drawing): number {
 }
 
 export interface Neighbours {
-  /** El dibujo buscado, o `null` si el rkey no es un dibujo. */
+  /** The drawing looked for, or `null` if the rkey is not a drawing. */
   current: Drawing | null;
-  /** Inmediatamente más antiguo. */
+  /** The next older one. */
   older: Drawing | null;
-  /** Inmediatamente más reciente. */
+  /** The next newer one. */
   newer: Drawing | null;
 }
 
-/** Dibujo de `rkey` y sus vecinos en el orden del catálogo (del más reciente al más antiguo). */
+/** The drawing for `rkey` and its neighbours in catalogue order (newest to oldest). */
 export function findDrawing(catalog: Drawing[], rkey: string): Neighbours {
   const i = catalog.findIndex((d) => d.rkey === rkey);
   if (i < 0) return { current: null, older: null, newer: null };
   return { current: catalog[i] ?? null, older: catalog[i + 1] ?? null, newer: catalog[i - 1] ?? null };
 }
 
-/** Construye el catálogo ordenado a partir de los records `app.bsky.feed.post` del cuaderno. */
+/** Builds the sorted catalogue from the notebook's `app.bsky.feed.post` records. */
 export function buildCatalog(records: RepoRecord<PostRecord>[], nombres: NombreTag[]): Drawing[] {
   return records
     .filter((r) => typeof r?.uri === "string" && isDrawing(r.value))

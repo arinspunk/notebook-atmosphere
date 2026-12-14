@@ -1,4 +1,4 @@
-# Configuración de Netlify: build del sitio estático con Vite.
+# Netlify configuration: build of the static site with Vite.
 [build]
   command = "npm run build"
   publish = "dist"
@@ -6,18 +6,18 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Content-Security-Policy: única definición. `npm run preview` sirve esta misma
-# cabecera (vite.config.ts la lee de aquí) y un test comprueba la política.
-# Va como cabecera y no como <meta> para no romper el HMR de `npm run dev` y para
-# poder usar frame-ancestors.
-# - style-src sin 'unsafe-inline': los estilos van en hojas propias y la
-#   proporción de las imágenes se asigna por CSSOM.
-# - font-src e img-src con 'self': fuentes e imágenes propias del sitio (nunca
-#   como URIs data:). img-src admite además el CDN de imágenes del AppView.
-# - connect-src: el PDS de src/config.ts y los dos AppViews admitidos. Si cambia
-#   `pdsUrl`, hay que cambiarlo aquí (el test falla si no coinciden).
-# Para añadir un recurso externo (otra fuente, otro CDN), añade su origen a la
-# directiva que corresponda y revísalo con `npm run build && npm run preview`.
+# Content-Security-Policy: its only definition. `npm run preview` serves this same
+# header (vite.config.ts reads it from here) and a test checks the policy.
+# It is a header and not a <meta> so as not to break the HMR of `npm run dev`, and
+# so that frame-ancestors can be used.
+# - style-src without 'unsafe-inline': styles live in the site's own sheets and
+#   the images' proportion is set through CSSOM.
+# - font-src and img-src with 'self': the site's own fonts and images (never
+#   as data: URIs). img-src also allows the AppView's image CDN.
+# - connect-src: the PDS in src/config.ts and the two allowed AppViews. If
+#   `pdsUrl` changes, it must change here too (the test fails if they differ).
+# To add an external resource (another font, another CDN), add its origin to the
+# matching directive and check it with `npm run build && npm run preview`.
 [[headers]]
   for = "/*"
   [headers.values]

@@ -1,19 +1,19 @@
 /**
- * Content-Security-Policy del sitio. La única definición está en
- * `netlify.toml`; estas funciones la sacan de ahí para `npm run preview`
- * (vite.config.ts) y para los tests. Sin dependencias de Node ni del DOM.
+ * The site's Content-Security-Policy. Its only definition is in
+ * `netlify.toml`; these functions take it from there for `npm run preview`
+ * (vite.config.ts) and for the tests. No Node or DOM dependencies.
  */
 
 const CSP_LINE = /^\s*Content-Security-Policy\s*=\s*"([^"]*)"\s*$/m;
 
-/** Valor de la cabecera `Content-Security-Policy` de un `netlify.toml`; lanza un error si no está. */
+/** Value of the `Content-Security-Policy` header in a `netlify.toml`; throws an error if it is missing. */
 export function cspFromNetlifyToml(toml: string): string {
   const policy = CSP_LINE.exec(toml)?.[1]?.trim();
-  if (!policy) throw new Error('netlify.toml: no se encuentra la línea `Content-Security-Policy = "…"`');
+  if (!policy) throw new Error('netlify.toml: cannot find the `Content-Security-Policy = "…"` line');
   return policy;
 }
 
-/** Directivas de una política: nombre → lista de fuentes. */
+/** A policy's directives: name → list of sources. */
 export function cspDirectives(policy: string): Map<string, string[]> {
   const directives = new Map<string, string[]>();
   for (const part of policy.split(";")) {

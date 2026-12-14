@@ -6,7 +6,7 @@ const LINK = "app.bsky.richtext.facet#link";
 const MENTION = "app.bsky.richtext.facet#mention";
 const TAG = "app.bsky.richtext.facet#tag";
 
-/** Rango en bytes UTF-8 de la primera aparición de `part` en `text`. */
+/** UTF-8 byte range of the first occurrence of `part` in `text`. */
 function range(text: string, part: string) {
   const enc = new TextEncoder();
   const byteStart = enc.encode(text.slice(0, text.indexOf(part))).length;
@@ -16,7 +16,7 @@ const tag = (text: string, t: string): Facet => ({ index: range(text, `#${t}`), 
 const link = (text: string, uri: string, part = uri): Facet => ({ index: range(text, part), features: [{ $type: LINK, uri }] });
 
 describe("facetSegments", () => {
-  test("offsets UTF-8 con emojis y acentos", () => {
+  test("UTF-8 offsets with emoji and accents", () => {
     const text = "Olá 👋🏽 @abuela.bsky.social, mira https://ex.example ✨ #Galiza";
     expect(
       facetSegments({
@@ -37,7 +37,7 @@ describe("facetSegments", () => {
     ]);
   });
 
-  test("solo enlaces http/https", () => {
+  test("only http/https links", () => {
     const text = "clic aquí";
     expect(facetSegments({ text, facets: [link(text, "javascript:alert(1)", "aquí")] })).toEqual([{ text: "clic aquí" }]);
     expect(facetSegments({ text, facets: [link(text, "HTTPS://ex.example", "aquí")] })).toEqual([
@@ -46,7 +46,7 @@ describe("facetSegments", () => {
     ]);
   });
 
-  test("descarta facets solapados, vacíos y fuera de rango", () => {
+  test("drops overlapping, empty and out-of-range facets", () => {
     const text = "uno dos tres";
     expect(
       facetSegments({
@@ -61,7 +61,7 @@ describe("facetSegments", () => {
     ).toEqual([{ text: "uno dos", href: "https://a.example" }, { text: " tres" }]);
   });
 
-  test("texto vacío o sin facets", () => {
+  test("empty text or no facets", () => {
     expect(facetSegments({})).toEqual([]);
     expect(facetSegments({ text: "hola" })).toEqual([{ text: "hola" }]);
   });
@@ -70,45 +70,45 @@ describe("facetSegments", () => {
 describe("cleanCadernoSegments", () => {
   const clean = (r: PostRecord) => cleanCadernoSegments(r).map((s) => s.text).join("");
 
-  test("tags al final", () => {
+  test("tags at the end", () => {
     const text = "Na praia con León 🏖️ #caderno #naia";
     expect(clean({ text, facets: [tag(text, "caderno"), tag(text, "naia")] })).toBe("Na praia con León 🏖️");
   });
 
-  test("tags al principio y en medio", () => {
+  test("tags at the start and in the middle", () => {
     const text = "#naia pintou   o mar #caderno e o sol";
     expect(clean({ text, facets: [tag(text, "naia"), tag(text, "caderno")] })).toBe("pintou o mar e o sol");
   });
 
-  test("línea solo de tags", () => {
+  test("line with only tags", () => {
     const text = "Primeira liña\n#caderno #naia\nTerceira";
     expect(clean({ text, facets: [tag(text, "caderno"), tag(text, "naia")] })).toBe("Primeira liña\n\nTerceira");
   });
 
-  test("texto en varias líneas (spec)", () => {
+  test("multi-line text (spec)", () => {
     const text = "Na praia\nco avó #caderno";
     expect(clean({ text, facets: [tag(text, "caderno")] })).toBe("Na praia\nco avó");
   });
 
-  test("conserva todos los saltos de línea, también los seguidos", () => {
+  test("keeps every line break, consecutive ones too", () => {
     const text = "a\n\n\n\nb #caderno";
     expect(clean({ text, facets: [tag(text, "caderno")] })).toBe("a\n\n\n\nb");
   });
 
-  test("conserva enlaces y menciones", () => {
+  test("keeps links and mentions", () => {
     const text = "Mira https://example.org #caderno";
     const segs = cleanCadernoSegments({ text, facets: [link(text, "https://example.org"), tag(text, "caderno")] });
     expect(segs).toEqual([{ text: "Mira " }, { text: "https://example.org", href: "https://example.org" }]);
   });
 
-  test("solo tags da texto vacío", () => {
+  test("only tags gives empty text", () => {
     const text = "#caderno #naia";
     expect(cleanCadernoSegments({ text, facets: [tag(text, "caderno"), tag(text, "naia")] })).toEqual([]);
   });
 });
 
 describe("postTags", () => {
-  test("facets y tags[], en minúsculas y sin repetir", () => {
+  test("facets and tags[], lower case and without repeats", () => {
     const text = "Ola #Caderno #NAIA";
     expect(postTags({ text, facets: [tag(text, "Caderno"), tag(text, "NAIA")], tags: ["naia", "Leon", 3 as never] })).toEqual([
       "caderno",

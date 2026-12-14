@@ -1,23 +1,23 @@
 /**
- * Fechas: tiempo relativo para mostrar y fecha absoluta para el tooltip.
- * Sin DOM, para poder probarlo fuera del navegador.
+ * Dates: relative time for display and the absolute date for the tooltip.
+ * No DOM, so that it can be tested outside the browser.
  *
- * Adaptado de `src/date.ts` de atproto-comments
+ * Adapted from `src/date.ts` in atproto-comments
  * (https://github.com/arinspunk/atproto-comments, commit dd311b7).
- * Copyright (c) 2026 arinspunk. Licencia MIT.
+ * Copyright (c) 2026 arinspunk. MIT License.
  */
 
 import type { I18n } from "./i18n.ts";
 
-/** Si `iso` es una cadena que se interpreta como fecha válida. */
+/** Whether `iso` is a string that parses as a valid date. */
 export function isValidDate(iso: string | undefined | null): iso is string {
   if (!iso) return false;
   return !Number.isNaN(new Date(iso).getTime());
 }
 
 /**
- * Tiempo relativo ("agora", "há 5 m", "há 3 d"…) con las unidades del idioma,
- * o la fecha corta del locale a partir de 365 días. Vacío si la fecha no es válida.
+ * Relative time ("agora", "há 5 m", "há 3 d"…) with the language's units, or the
+ * locale's short date from 365 days on. Empty if the date is not valid.
  */
 export function formatRelativeTime(iso: string | undefined, i18n: I18n, now: number = Date.now()): string {
   if (!isValidDate(iso)) return "";
@@ -37,7 +37,7 @@ export function formatRelativeTime(iso: string | undefined, i18n: I18n, now: num
   }
 }
 
-/** Fecha y hora cortas del locale, para el tooltip. Vacío si la fecha no es válida. */
+/** The locale's short date and time, for the tooltip. Empty if the date is not valid. */
 export function formatAbsoluteDate(iso: string | undefined, locale: string): string {
   if (!isValidDate(iso)) return "";
   try {

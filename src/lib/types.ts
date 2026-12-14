@@ -1,16 +1,16 @@
 /**
- * Formas de los records del PDS y de las respuestas del AppView que lee el
- * sitio. Solo se declaran los campos que se usan; todo es opcional porque los
- * datos vienen de la red.
+ * Shapes of the PDS records and AppView responses the site reads. Only the
+ * fields in use are declared; everything is optional because the data comes from
+ * the network.
  *
- * Adaptado de `src/types.ts` de atproto-comments
+ * Adapted from `src/types.ts` in atproto-comments
  * (https://github.com/arinspunk/atproto-comments, commit dd311b7).
- * Copyright (c) 2026 arinspunk. Licencia MIT.
+ * Copyright (c) 2026 arinspunk. MIT License.
  */
 
 export interface Label {
   val: string;
-  /** A qué se aplica: una cuenta (DID) o un record (AT-URI). */
+  /** What it applies to: an account (DID) or a record (AT-URI). */
   uri?: string;
 }
 
@@ -37,7 +37,7 @@ export interface ProfileViewBasic {
   did?: string;
   handle?: string;
   displayName?: string;
-  /** Etiquetas de la cuenta (`uri == did`) y del record de perfil. */
+  /** Labels on the account (`uri == did`) and on the profile record. */
   labels?: Label[];
 }
 
@@ -61,14 +61,14 @@ export interface PostView {
   labels?: Label[];
 }
 
-/** Nodo de `getPostThread`. `replies` ausente (no vacío) indica que el AppView cortó el hilo ahí. */
+/** A `getPostThread` node. `replies` missing (not empty) means the AppView cut the thread there. */
 export interface ThreadNode {
   $type?: string;
   post?: PostView;
   replies?: ThreadNode[];
 }
 
-/** Record devuelto por `com.atproto.repo.listRecords` / `getRecord`. */
+/** A record returned by `com.atproto.repo.listRecords` / `getRecord`. */
 export interface RepoRecord<T> {
   uri: string;
   cid?: string;
@@ -81,6 +81,6 @@ export interface LikeRecord {
 }
 
 export interface ThreadgateRecord {
-  /** Lista de AT-URIs; tipada de forma laxa para filtrar datos incorrectos. */
+  /** List of AT-URIs; loosely typed so that bad data can be filtered out. */
   hiddenReplies?: unknown[];
 }

@@ -1,10 +1,10 @@
 /**
- * Texto de los posts: troceado por facets, limpieza de tags y tags de un post.
- * Sin DOM, para poder probarlo fuera del navegador.
+ * Post text: split by facets, tag cleanup, and a post's tags.
+ * No DOM, so that it can be tested outside the browser.
  *
- * `facetSegments` está adaptado de `src/text.ts` de atproto-comments
+ * `facetSegments` is adapted from `src/text.ts` in atproto-comments
  * (https://github.com/arinspunk/atproto-comments, commit dd311b7).
- * Copyright (c) 2026 arinspunk. Licencia MIT.
+ * Copyright (c) 2026 arinspunk. MIT License.
  */
 
 import type { PostRecord } from "./types.ts";
@@ -14,8 +14,8 @@ const MENTION = "app.bsky.richtext.facet#mention";
 const TAG = "app.bsky.richtext.facet#tag";
 
 /**
- * Trozo del texto: un enlace si tiene `href`, una mención o un hashtag si
- * tiene `mention` o `tag`, texto plano en otro caso.
+ * A piece of the text: a link if it has `href`, a mention or a hashtag if it
+ * has `mention` or `tag`, plain text otherwise.
  */
 export interface TextSegment {
   text: string;
@@ -25,9 +25,9 @@ export interface TextSegment {
 }
 
 /**
- * Trocea el texto según sus facets. Los rangos son offsets en bytes UTF-8; los
- * facets solapados, vacíos o fuera de rango se descartan. Solo los enlaces
- * `http:` y `https:` llevan `href`.
+ * Splits the text by its facets. Ranges are UTF-8 byte offsets; overlapping,
+ * empty or out-of-range facets are dropped. Only `http:` and `https:` links
+ * get an `href`.
  */
 export function facetSegments(record: PostRecord): TextSegment[] {
   const text = record.text ?? "";
@@ -68,14 +68,14 @@ export function facetSegments(record: PostRecord): TextSegment[] {
 }
 
 /**
- * Segmentos de un post del cuaderno: sin ningún hashtag y sin los espacios que
- * sobran al quitarlos (al principio y al final del texto, repetidos dentro de
- * una línea o pegados a un salto de línea). Los saltos de línea se conservan
- * todos; las menciones y los enlaces también.
+ * Segments of a notebook post: without any hashtag and without the spaces left
+ * over by removing them (at the start and end of the text, repeated within a
+ * line or next to a line break). Every line break is kept, and so are mentions
+ * and links.
  */
 export function cleanCadernoSegments(record: PostRecord): TextSegment[] {
   const parts = facetSegments(record).filter((s) => s.tag === undefined);
-  // Junta el texto plano contiguo para normalizar los espacios de una vez.
+  // Join adjacent plain text to normalise the spaces in one go.
   const merged: TextSegment[] = [];
   for (const seg of parts) {
     const last = merged[merged.length - 1];
@@ -100,12 +100,12 @@ function isPlain(s: TextSegment): boolean {
   return s.href === undefined && s.mention === undefined && s.tag === undefined;
 }
 
-/** Forma canónica de un tag para comparar: sin `#`, NFC y en minúsculas. */
+/** Canonical form of a tag for comparing: without `#`, NFC and lower case. */
 export function normalizeTag(raw: string): string {
   return raw.replace(/^#/, "").trim().normalize("NFC").toLowerCase();
 }
 
-/** Tags del post (facets de tag y `tags[]`) normalizados con `normalizeTag`, sin repetir, en orden de aparición. */
+/** The post's tags (tag facets and `tags[]`) normalised with `normalizeTag`, without repeats, in order of appearance. */
 export function postTags(record: PostRecord | undefined): string[] {
   const out: string[] = [];
   const add = (raw: unknown) => {

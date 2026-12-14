@@ -1,13 +1,13 @@
 /**
- * Aplicación: pinta la ruta actual en `root` y la vuelve a pintar en cada
- * cambio de hash. Estados: cargando, error, cuaderno vacío y no encontrado.
+ * Application: renders the current route into `root` and renders it again on every
+ * hash change. States: loading, error, empty notebook and not found.
  *
- * Con el catálogo ya cargado, un dibujo se pinta en dos partes: lo del
- * catálogo al momento y lo de la red cuando llega. "A carregar…" solo se ve
- * mientras no hay catálogo.
+ * With the catalogue already loaded, a drawing is rendered in two parts: what comes
+ * from the catalogue at once, and what comes from the network when it arrives.
+ * "A carregar…" is only seen while there is no catalogue.
  *
- * Si la página estuvo oculta más de 10 minutos, al volver se descartan el
- * catálogo y los dibujos guardados y se vuelve a pintar, como en una recarga.
+ * If the page was hidden for more than 10 minutes, on coming back the catalogue and
+ * the stored drawings are discarded and the page is rendered again, as on a reload.
  */
 
 import { findDrawing, type Drawing } from "./catalog.ts";
@@ -31,9 +31,9 @@ export interface AppDeps {
   config: Config;
   fetchFn: FetchFn;
   storage: KeyValueStorage | null;
-  /** Reloj, para los tests. */
+  /** Clock, for the tests. */
   now?: () => number;
-  /** Lleva una imagen a la caché HTTP del navegador; se sustituye en los tests. */
+  /** Brings an image into the browser's HTTP cache; replaced in the tests. */
   preloadImage?: (src: string) => void;
   /** The site header, outside `root`; filled once and kept across routes. */
   header?: HTMLElement | null;
@@ -43,7 +43,7 @@ function preloadWithImage(src: string): void {
   new Image().src = src;
 }
 
-/** Mensajes de estado de la app y modificador BEM del bloque `status` de cada uno. */
+/** The app's status messages and the BEM modifier of the `status` block for each one. */
 const STATUS_MODIFIER = {
   loading: "loading",
   error: "error",
@@ -52,11 +52,11 @@ const STATUS_MODIFIER = {
 } as const satisfies Partial<Record<SimpleKey, string>>;
 type StatusKey = keyof typeof STATUS_MODIFIER;
 
-/** Tiempo oculta a partir del cual la página se vuelve a cargar al volver. */
+/** Time hidden after which the page is loaded again on coming back. */
 export const BACKGROUND_RELOAD_MS = 10 * 60 * 1000;
 
 export interface App {
-  /** Pinta la ruta del hash actual; resuelve cuando termina. */
+  /** Renders the route of the current hash; resolves when it is done. */
   render(): Promise<void>;
   stop(): void;
 }
@@ -131,7 +131,7 @@ export function startApp(root: HTMLElement, deps: AppDeps, win: Window = window)
     });
 
     const data = await drawingsMemo.load(rkey);
-    if (!isCurrent()) return; // otro dibujo ya ocupa la página
+    if (!isCurrent()) return; // another drawing already holds the page
     if (data.state === "error") return view.fail();
     const notes = view.fill(data.post, data.cards);
     // After the page turn, if one is running: its notes are hidden until then.
@@ -139,7 +139,7 @@ export function startApp(root: HTMLElement, deps: AppDeps, win: Window = window)
     prefetch([neighbours.older, neighbours.newer]);
   }
 
-  /** Prepara en segundo plano los vecinos y su imagen; los fallos se ignoran (el clic lo reintentará). */
+  /** Prepares the neighbours and their image in the background; failures are ignored (the click will retry). */
   function prefetch(drawings: Array<Drawing | null>) {
     for (const d of drawings) {
       if (!d) continue;
@@ -159,17 +159,17 @@ export function startApp(root: HTMLElement, deps: AppDeps, win: Window = window)
     if (isCurrent()) await loadThumbnails(config, fetchFn, view);
   }
 
-  // Vuelta del segundo plano (decisión 4): `visibilitychange` en general y
-  // `pageshow` con `persisted` para las páginas restauradas de la bfcache.
+  // Back from the background (decision 4): `visibilitychange` in general and
+  // `pageshow` with `persisted` for pages restored from the bfcache.
   let hiddenAt: number | null = null;
   const markHidden = () => {
-    hiddenAt ??= now(); // si llegan `pagehide` y `visibilitychange`, cuenta el primero
+    hiddenAt ??= now(); // if both `pagehide` and `visibilitychange` arrive, the first one counts
   };
   const back = () => {
-    if (hiddenAt === null) return; // ya atendida por el otro evento
+    if (hiddenAt === null) return; // already handled by the other event
     const away = now() - hiddenAt;
     hiddenAt = null;
-    // Un reloj que retrocede no deja saber cuánto pasó: se recarga por si acaso.
+    // A clock that goes backwards does not tell how long passed: reload just in case.
     if (away > BACKGROUND_RELOAD_MS || away < 0) {
       getCatalog.reset();
       drawingsMemo.clear();

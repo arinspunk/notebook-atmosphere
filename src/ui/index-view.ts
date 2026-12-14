@@ -1,6 +1,6 @@
 /**
- * Índice: nombre y fecha al momento (vienen del PDS) y miniaturas después,
- * con `getPosts` del AppView en lotes de 25.
+ * Index: name and date at once (they come from the PDS) and thumbnails later,
+ * with the AppView's `getPosts` in batches of 25.
  */
 
 import { getPosts } from "../appview.ts";
@@ -14,7 +14,7 @@ import { el, isWebUrl, renderByline } from "./dom.ts";
 
 export interface IndexView {
   element: HTMLElement;
-  /** Hueco de la miniatura de cada dibujo, por URI. */
+  /** Thumbnail slot of each drawing, by URI. */
   slots: Map<string, HTMLElement>;
 }
 
@@ -41,8 +41,8 @@ export function renderIndex(catalog: Drawing[], i18n: I18n, now?: number): Index
 }
 
 /**
- * Pide las miniaturas y las coloca en su hueco. Un dibujo sin imagen se queda
- * sin miniatura; si falla la petición, el índice sigue sin miniaturas.
+ * Fetches the thumbnails and puts them in their slots. A drawing without an image
+ * is left without a thumbnail; if the request fails, the index stays without thumbnails.
  */
 export async function loadThumbnails(config: Config, fetchFn: FetchFn, view: IndexView): Promise<void> {
   let posts;
@@ -58,7 +58,7 @@ export async function loadThumbnails(config: Config, fetchFn: FetchFn, view: Ind
     if (!slot || !img || !isWebUrl(src)) continue;
     const node = el("img", { class: "post-card__image", src, alt: typeof img.alt === "string" ? img.alt : "", loading: "lazy" });
     if (img.aspectRatio && img.aspectRatio.width > 0 && img.aspectRatio.height > 0) {
-      // Por CSSOM y no con el atributo `style`: la CSP no permite estilos en línea.
+      // Through CSSOM and not the `style` attribute: the CSP does not allow inline styles.
       node.style.aspectRatio = `${img.aspectRatio.width} / ${img.aspectRatio.height}`;
     }
     slot.replaceChildren(node);

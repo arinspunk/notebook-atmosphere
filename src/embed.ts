@@ -1,6 +1,6 @@
 /**
- * Primera imagen de un post del AppView y si el record del PDS trae imagen.
- * Funciones puras.
+ * The first image of an AppView post, and whether the PDS record carries an image.
+ * Pure functions.
  */
 
 import type { ImageView, PostRecord, PostView } from "./lib/types.ts";
@@ -9,7 +9,7 @@ import { isWebUrl } from "./lib/url.ts";
 const IMAGES_VIEW = "app.bsky.embed.images#view";
 const RECORD_WITH_MEDIA_VIEW = "app.bsky.embed.recordWithMedia#view";
 
-/** Primera imagen de `embed.images` o, en `recordWithMedia`, de `media.images`; `null` si no hay. */
+/** First image of `embed.images` or, in `recordWithMedia`, of `media.images`; `null` if there is none. */
 export function firstImage(post: PostView | undefined): ImageView | null {
   const embed = post?.embed;
   let images: unknown;
@@ -49,9 +49,9 @@ export function recordAspectRatio(record: PostRecord | undefined): { width: numb
 }
 
 /**
- * Si el record del PDS trae al menos una imagen (en `embed.images` o, en
- * `recordWithMedia`, en `media.images`). Basta para reservar el hueco cuadrado
- * de la imagen antes de tener la URL del AppView.
+ * Whether the PDS record carries at least one image (in `embed.images` or, in
+ * `recordWithMedia`, in `media.images`). Enough to reserve the image's square
+ * slot before the AppView's URL is known.
  */
 export function recordHasImage(record: PostRecord | undefined): boolean {
   const images = recordImages(record);

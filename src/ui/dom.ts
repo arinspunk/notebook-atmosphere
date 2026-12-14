@@ -1,5 +1,5 @@
 /**
- * Utilidades de DOM. Todo texto entra con `textContent`; nunca `innerHTML`.
+ * DOM utilities. All text goes in through `textContent`; never `innerHTML`.
  */
 
 import { formatAbsoluteDate, formatRelativeTime, isValidDate } from "../lib/date.ts";
@@ -12,7 +12,7 @@ export { isWebUrl };
 
 type Child = Node | string | null | undefined | false;
 
-/** Crea un elemento con atributos y hijos. Las cadenas se añaden como nodos de texto. */
+/** Creates an element with attributes and children. Strings are added as text nodes. */
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs: Record<string, string> = {},
@@ -28,8 +28,8 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 /**
- * Texto troceado en nodos: los enlaces web se abren en una pestaña nueva;
- * menciones, hashtags y cualquier otra cosa van como texto.
+ * Text split into nodes: web links open in a new tab; mentions, hashtags and
+ * anything else go in as text.
  */
 export function renderSegments(segments: TextSegment[]): DocumentFragment {
   const frag = document.createDocumentFragment();
@@ -44,8 +44,8 @@ export function renderSegments(segments: TextSegment[]): DocumentFragment {
 }
 
 /**
- * `<time>` con la fecha relativa, `datetime` y la fecha absoluta en `title`;
- * `null` si la fecha no es válida. `className`, si se da, va en `class`.
+ * `<time>` with the relative date, `datetime`, and the absolute date in `title`;
+ * `null` if the date is not valid. `className`, if given, goes in `class`.
  */
 export function renderTime(iso: string | undefined, i18n: I18n, now: number = Date.now(), className?: string): HTMLTimeElement | null {
   if (!isValidDate(iso)) return null;

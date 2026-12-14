@@ -1,12 +1,12 @@
 /*
- * Hoja de estilos del sitio. El orden de las capas marca la precedencia:
- * una capa posterior gana a una anterior, sea cual sea la especificidad.
+ * The site's style sheet. The order of the layers sets precedence: a later
+ * layer wins over an earlier one, whatever the specificity.
  *
- * - tokens:     propiedades personalizadas (colores, tipografía, espacios…).
- * - base:       reset mínimo y elementos HTML sin clase.
- * - layout:     contenedor de la página (`.app`).
- * - components: un fichero por bloque BEM.
- * - utilities:  reservada; sin fichero por ahora.
+ * - tokens:     custom properties (colours, typography, spacing…).
+ * - base:       minimal reset and HTML elements without a class.
+ * - layout:     the page container (`.app`).
+ * - components: one file per BEM block.
+ * - utilities:  reserved; no file for now.
  */
 
 @layer tokens, base, layout, components, utilities;

@@ -78,17 +78,17 @@
   object-fit: contain; /* whole and undistorted, even if the proportions disagree */
 }
 
-/* Texto del dibujo, como escrito a mano. */
+/* The drawing's text, as if handwritten. */
 .post__text {
   margin: 0 0 auto;
   color: var(--color-ink);
   font-size: var(--font-size-lg);
   line-height: var(--line);
   white-space: pre-line;
-  overflow-wrap: anywhere; /* una URL larga no desborda en móvil */
+  overflow-wrap: anywhere; /* a long URL does not overflow on a phone */
 }
 
-/* Autoría y contadores, a la derecha. */
+/* Authorship and counters, on the right. */
 .post__byline {
   margin: var(--space-4) 0 0;
   text-align: end;

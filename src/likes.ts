@@ -1,13 +1,13 @@
 /**
- * Likes del cuaderno leídos de su PDS, con caché incremental en `localStorage`
- * (decisión 7 del diseño).
+ * The notebook's likes, read from its PDS, with an incremental cache in `localStorage`
+ * (design decision 7).
  *
- * - Caché de menos de 24 h: se piden solo los likes nuevos (rkey mayor que el
- *   último visto; los rkeys son TIDs y ordenan por fecha).
- * - Caché de 24 h o más, o sin caché: carga completa, para que desaparezcan los
- *   likes retirados.
- * - Si falla la red: la caché si tiene menos de 24 h; si no, un mapa vacío
- *   (todas las respuestas ajenas quedan pendientes).
+ * - Cache younger than 24 h: only the new likes are fetched (rkey greater than the
+ *   last one seen; rkeys are TIDs and sort by date).
+ * - Cache 24 h old or older, or no cache: full load, so that withdrawn likes
+ *   disappear.
+ * - If the network fails: the cache if it is younger than 24 h; otherwise an empty map
+ *   (every reply by someone else stays pending).
  */
 
 import type { LikeRecord, RepoRecord } from "./lib/types.ts";
@@ -17,16 +17,16 @@ import { listAllRecords, type FetchFn } from "./xrpc.ts";
 export const FULL_RELOAD_MS = 24 * 60 * 60 * 1000;
 const VERSION = 1;
 
-/** Lo mínimo de `Storage` que se usa; permite simularlo en los tests. */
+/** The part of `Storage` that is used; lets the tests fake it. */
 export type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 interface CacheEntry {
   v: number;
-  /** uri del post -> cids con like. */
+  /** post uri -> liked cids. */
   likes: Record<string, string[]>;
-  /** rkey del like más reciente visto. */
+  /** rkey of the most recent like seen. */
   newest: string | null;
-  /** Momento (ms) de la última carga completa. */
+  /** Time (ms) of the last full load. */
   fullAt: number;
 }
 
@@ -34,7 +34,7 @@ export function cacheKey(did: string): string {
   return `omeucaderno:likes:${did}`;
 }
 
-/** `localStorage` si se puede usar; `null` si no existe o lanza (modo privado, cookies bloqueadas…). */
+/** `localStorage` if it can be used; `null` if it does not exist or throws (private mode, blocked cookies…). */
 export function safeLocalStorage(): KeyValueStorage | null {
   try {
     const s = globalThis.localStorage;
@@ -80,12 +80,12 @@ function writeCache(storage: KeyValueStorage | null, key: string, entry: CacheEn
   try {
     storage.setItem(key, JSON.stringify(entry));
   } catch {
-    // Lleno (QuotaExceededError) u otro fallo: se sigue en memoria y se borra
-    // la entrada para no usar una caché a medias.
+    // Full (QuotaExceededError) or another failure: carry on in memory and remove
+    // the entry so that a half-written cache is never used.
     try {
       storage.removeItem(key);
     } catch {
-      /* nada más que hacer */
+      /* nothing else to do */
     }
   }
 }
@@ -113,17 +113,17 @@ export interface LoadLikesOptions {
 }
 
 /**
- * Cargas en curso, por `fetch` y por cuaderno. El dibujo actual y la precarga
- * de sus dos vecinos piden los likes a la vez; así comparten una sola lectura
- * del PDS (y una sola recarga completa cuando toca). Solo se comparte lo que
- * está en curso: en cuanto termina, la siguiente llamada vuelve a leer.
+ * Loads in progress, by `fetch` and by notebook. The current drawing and the
+ * preloading of its two neighbours ask for the likes at once; this way they share a
+ * single read of the PDS (and a single full reload when one is due). Only what is
+ * in progress is shared: once it ends, the next call reads again.
  */
 const inFlight = new WeakMap<FetchFn, Map<string, Promise<LikeMap>>>();
 
 /**
- * Mapa de likes del cuaderno. Nunca lanza: ante un fallo sin caché válida
- * devuelve un mapa vacío. Si ya hay una carga en curso del mismo cuaderno con
- * el mismo `fetch`, devuelve esa misma promesa.
+ * The notebook's likes map. Never throws: on a failure without a valid cache it
+ * returns an empty map. If a load of the same notebook with the same `fetch` is
+ * already in progress, it returns that same promise.
  */
 export function loadLikes(options: LoadLikesOptions): Promise<LikeMap> {
   let byKey = inFlight.get(options.fetchFn);

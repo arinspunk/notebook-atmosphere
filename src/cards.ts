@@ -1,7 +1,6 @@
 /**
- * Tarjetas de respuestas: cada respuesta directa visible abre una tarjeta, y
- * todas sus respuestas visibles, a cualquier profundidad, van debajo en un
- * solo nivel. Función pura.
+ * Reply cards: each visible direct reply opens a card, and all of its visible
+ * replies, at any depth, go below it on a single level. Pure function.
  */
 
 import type { PostView } from "./lib/types.ts";
@@ -9,7 +8,7 @@ import type { VisibleReply } from "./moderation.ts";
 
 export interface Card {
   reply: PostView;
-  /** Descendientes visibles, de la más antigua a la más reciente. */
+  /** Visible descendants, from oldest to newest. */
   followups: PostView[];
 }
 
@@ -20,12 +19,12 @@ function time(post: PostView): number {
 
 const byCreatedAt = (a: PostView, b: PostView) => time(a) - time(b);
 
-/** Aplana el árbol visible en tarjetas ordenadas por `createdAt` ascendente. */
+/** Flattens the visible tree into cards sorted by ascending `createdAt`. */
 export function buildCards(replies: VisibleReply[]): Card[] {
   return replies
     .map((r) => {
       const followups: PostView[] = [];
-      // Recorrido iterativo: un hilo muy profundo no agota la pila.
+      // Iterative walk: a very deep thread does not exhaust the stack.
       const stack = [...r.replies];
       while (stack.length) {
         const next = stack.pop()!;

@@ -1,6 +1,6 @@
 /**
- * Moderación de respuestas: clasifica cada respuesta del hilo como visible,
- * oculta o pendiente en una sola pasada de arriba abajo. Función pura.
+ * Reply moderation: classifies each reply in the thread as visible, hidden or
+ * pending in a single top-down pass. Pure function.
  */
 
 import { hiddenUris, isHiddenByLabel, isHiddenByPostOrAccountLabel } from "./lib/thread.ts";
@@ -12,36 +12,36 @@ export const THREAD_VIEW_POST = "app.bsky.feed.defs#threadViewPost";
 
 export type Status = "visible" | "hidden" | "pending";
 
-/** Likes del cuaderno: uri del post -> cids aprobados. */
+/** The notebook's likes: post uri -> approved cids. */
 export type LikeMap = ReadonlyMap<string, ReadonlySet<string>>;
 
 export interface ModerationInput {
-  /** DID del cuaderno. */
+  /** The notebook's DID. */
   did: string;
-  /** Likes del cuaderno, o `null` si no se pudieron obtener (fallo cerrado). */
+  /** The notebook's likes, or `null` if they could not be fetched (fail closed). */
   likes: LikeMap | null;
-  /** URIs de `hiddenReplies`, o `null` si el threadgate no se pudo leer (fallo cerrado). */
+  /** URIs in `hiddenReplies`, or `null` if the threadgate could not be read (fail closed). */
   hidden: ReadonlySet<string> | null;
 }
 
-/** Respuesta visible con sus respuestas visibles. */
+/** A visible reply with its visible replies. */
 export interface VisibleReply {
   post: PostView;
   replies: VisibleReply[];
-  /** El AppView cortó el hilo aquí (`replies` ausente): hay que pedir una continuación. */
+  /** The AppView cut the thread here (`replies` missing): a continuation must be fetched. */
   truncated: boolean;
 }
 
 export interface ModerationResult {
-  /** Respuestas directas visibles, con sus descendientes visibles. */
+  /** Visible direct replies, with their visible descendants. */
   replies: VisibleReply[];
-  /** Estado de cada respuesta clasificada, por URI. Las que cuelgan de una no visible no se clasifican. */
+  /** Status of each classified reply, by URI. Replies under one that is not visible are not classified. */
   statuses: Map<string, Status>;
-  /** Respuestas visibles que llegaron cortadas. */
+  /** Visible replies that arrived cut. */
   truncated: VisibleReply[];
 }
 
-/** Clasifica una respuesta cuyo padre es visible. */
+/** Classifies a reply whose parent is visible. */
 export function classifyReply(node: ThreadNode | undefined, input: ModerationInput): Status {
   if (!node || node.$type !== THREAD_VIEW_POST) return "hidden";
   const post = node.post;
@@ -53,7 +53,7 @@ export function classifyReply(node: ThreadNode | undefined, input: ModerationInp
   if (isHiddenByPostOrAccountLabel(post)) return "hidden";
 
   if (authorDid === input.did) return "visible";
-  // Sin threadgate o sin likes no se puede saber si está revisada: pendiente.
+  // Without a threadgate or without likes there is no way to know whether it was reviewed: pending.
   if (input.hidden === null || input.likes === null) return "pending";
   const cid = post?.cid;
   if (typeof cid === "string" && input.likes.get(uri)?.has(cid)) return "visible";
@@ -61,9 +61,9 @@ export function classifyReply(node: ThreadNode | undefined, input: ModerationInp
 }
 
 /**
- * Clasifica las respuestas del hilo de `root` de arriba abajo. No baja por las
- * respuestas no visibles: todo lo que cuelga de ellas queda fuera. Las
- * etiquetas del post raíz (el dibujo) no se miran.
+ * Classifies the replies in `root`'s thread from the top down. It does not go down
+ * into replies that are not visible: everything under them is left out. The labels
+ * of the root post (the drawing) are not looked at.
  */
 export function moderateThread(root: ThreadNode, input: ModerationInput): ModerationResult {
   const statuses = new Map<string, Status>();
