@@ -30,7 +30,7 @@ export function renderIndex(catalog: Drawing[], i18n: I18n, now?: number): Index
         "a",
         { class: "post-card", href: drawingHref(d.rkey) },
         slot,
-        renderByline({ tag: "span", className: "post-card__byline byline", name: d.nombre ?? i18n.t("genericName"), iso: d.record.createdAt, i18n, now }),
+        renderByline({ tag: "span", className: "post-card__byline byline", name: d.name ?? i18n.t("genericName"), iso: d.record.createdAt, i18n, now }),
       ),
     );
   });

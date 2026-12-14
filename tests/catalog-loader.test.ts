@@ -10,7 +10,7 @@ const CONFIG: Config = {
   pdsUrl: "https://pds.example/",
   appviewUrl: "https://appview.example",
   lang: "gl",
-  nombres: [{ tag: "naia", nombre: "Naia" }],
+  names: [{ tag: "naia", name: "Naia" }],
 };
 
 const drawing = (rkey: string, createdAt: string) => ({
@@ -82,7 +82,7 @@ describe("loadCatalog", () => {
     );
     const s = await loadCatalog(CONFIG, fn);
     expect(s.state).toBe("ok");
-    if (s.state === "ok") expect(s.drawings.map((d) => [d.rkey, d.nombre])).toEqual([["b", "Naia"], ["a", "Naia"]]);
+    if (s.state === "ok") expect(s.drawings.map((d) => [d.rkey, d.name])).toEqual([["b", "Naia"], ["a", "Naia"]]);
   });
 
   test("an error returns an error state", async () => {

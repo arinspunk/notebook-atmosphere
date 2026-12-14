@@ -4,9 +4,9 @@
  */
 
 /** Mapping from a hashtag (without `#`, case-insensitive) to the name shown. */
-export interface NombreTag {
+export interface NameTag {
   tag: string;
-  nombre: string;
+  name: string;
 }
 
 export interface Config {
@@ -21,7 +21,7 @@ export interface Config {
   /** Single strings that override the dictionary's. */
   strings?: Record<string, string | Record<string, string>>;
   /** List of name tags; the first one that matches gives the name of the drawing or the reply. */
-  nombres: NombreTag[];
+  names: NameTag[];
 }
 
 export const APPVIEW_BLUESKY = "https://public.api.bsky.app";
@@ -36,8 +36,8 @@ export const config: Config = {
   pdsUrl: "https://eurosky.social",
   appviewUrl: APPVIEW_BLUESKY,
   lang: "gl",
-  nombres: [
-    { tag: "naia", nombre: "Naia" },
-    { tag: "leon", nombre: "León" },
+  names: [
+    { tag: "naia", name: "Naia" },
+    { tag: "leon", name: "León" },
   ],
 };

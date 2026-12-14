@@ -5,9 +5,9 @@ import pdsPosts from "./fixtures/pds-posts.json";
 
 const TAG = "app.bsky.richtext.facet#tag";
 const DID = "did:plc:cuaderno";
-const NOMBRES = [
-  { tag: "naia", nombre: "Naia" },
-  { tag: "leon", nombre: "León" },
+const NAMES = [
+  { tag: "naia", name: "Naia" },
+  { tag: "leon", name: "León" },
 ];
 
 /** A post with tag facets for each `#tag` in the text. */
@@ -46,22 +46,22 @@ describe("isDrawing", () => {
 
 describe("attributeName", () => {
   test("tag in the list, case-insensitive", () => {
-    expect(attributeName(post("Ola #caderno #NAIA"), NOMBRES)).toBe("Naia");
+    expect(attributeName(post("Ola #caderno #NAIA"), NAMES)).toBe("Naia");
   });
   test("tag not in the list", () => {
-    expect(attributeName(post("Ola #caderno #naya"), NOMBRES)).toBeNull();
+    expect(attributeName(post("Ola #caderno #naya"), NAMES)).toBeNull();
   });
   test("if more than one matches, the one that comes first in the list", () => {
-    expect(attributeName(post("#caderno #leon #naia"), NOMBRES)).toBe("Naia");
+    expect(attributeName(post("#caderno #leon #naia"), NAMES)).toBe("Naia");
   });
   test("tag with an accent, composed or decomposed (NFC)", () => {
-    const lista = [{ tag: "uxía", nombre: "Uxía" }];
-    expect(attributeName(post("#caderno #Uxía"), lista)).toBe("Uxía");
-    expect(attributeName(post("#caderno #Uxi\u0301a"), lista)).toBe("Uxía");
-    expect(attributeName(post("#caderno #Uxía"), [{ tag: "uxi\u0301a", nombre: "Uxía" }])).toBe("Uxía");
+    const names = [{ tag: "uxía", name: "Uxía" }];
+    expect(attributeName(post("#caderno #Uxía"), names)).toBe("Uxía");
+    expect(attributeName(post("#caderno #Uxi\u0301a"), names)).toBe("Uxía");
+    expect(attributeName(post("#caderno #Uxía"), [{ tag: "uxi\u0301a", name: "Uxía" }])).toBe("Uxía");
   });
   test("tag from the list in tags[]", () => {
-    expect(attributeName({ text: "x", tags: ["Naia"] }, NOMBRES)).toBe("Naia");
+    expect(attributeName({ text: "x", tags: ["Naia"] }, NAMES)).toBe("Naia");
   });
 });
 
@@ -73,7 +73,7 @@ describe("buildCatalog", () => {
         rec("b", post("tres #caderno", { createdAt: "2026-03-03T10:00:00Z" })),
         rec("c", post("dous #caderno", { createdAt: "2026-03-02T10:00:00Z" })),
       ],
-      NOMBRES,
+      NAMES,
     );
     expect(cat.map((d) => d.rkey)).toEqual(["b", "c", "a"]);
   });
@@ -86,7 +86,7 @@ describe("buildCatalog", () => {
         rec("3zzz", post("#caderno", { createdAt: "nope" })),
         rec("3bbb", post("#caderno")),
       ],
-      NOMBRES,
+      NAMES,
     );
     expect(cat.map((d) => d.rkey)).toEqual(["3ccc", "3bbb", "3aaa", "3zzz"]);
   });
@@ -94,17 +94,17 @@ describe("buildCatalog", () => {
   test("filters and attributes", () => {
     const cat = buildCatalog(
       [rec("a", post("Na praia #caderno #naia")), rec("b", post("sen tag")), rec("c", post("#caderno #naya"))],
-      NOMBRES,
+      NAMES,
     );
-    expect(cat.map((d) => [d.rkey, d.nombre])).toEqual([
+    expect(cat.map((d) => [d.rkey, d.name])).toEqual([
       ["c", null],
       ["a", "Naia"],
     ]);
   });
 
   test("with the real posts from the test PDS", () => {
-    const cat = buildCatalog((pdsPosts as { records: RepoRecord<PostRecord>[] }).records, NOMBRES);
-    expect(cat.map((d) => [d.rkey, d.nombre])).toEqual([
+    const cat = buildCatalog((pdsPosts as { records: RepoRecord<PostRecord>[] }).records, NAMES);
+    expect(cat.map((d) => [d.rkey, d.name])).toEqual([
       ["3n2hlw4u4k22y", "León"],
       ["3n2hlsmfo5k2w", "Naia"],
     ]);

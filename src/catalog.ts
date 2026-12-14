@@ -3,7 +3,7 @@
  * attributed to and in what order they go. Pure functions, no DOM or network.
  */
 
-import type { NombreTag } from "./config.ts";
+import type { NameTag } from "./config.ts";
 import { normalizeTag, postTags } from "./lib/text.ts";
 import type { PostRecord, RepoRecord } from "./lib/types.ts";
 
@@ -15,7 +15,7 @@ export interface Drawing {
   cid?: string;
   record: PostRecord;
   /** Name from the list, or `null` if no tag matches (the generic one is shown). */
-  nombre: string | null;
+  name: string | null;
 }
 
 /** rkey of an AT-URI (`at://did/collection/rkey`). */
@@ -35,10 +35,10 @@ export function isDrawing(record: PostRecord | undefined): boolean {
  * normalising to NFC and lower case), or `null`. If more than one matches, the
  * one that comes first in the list wins.
  */
-export function attributeName(record: PostRecord | undefined, nombres: NombreTag[]): string | null {
+export function attributeName(record: PostRecord | undefined, names: NameTag[]): string | null {
   const tags = new Set(postTags(record));
-  for (const n of nombres) {
-    if (typeof n?.tag === "string" && tags.has(normalizeTag(n.tag))) return n.nombre;
+  for (const n of names) {
+    if (typeof n?.tag === "string" && tags.has(normalizeTag(n.tag))) return n.name;
   }
   return null;
 }
@@ -70,7 +70,7 @@ export function findDrawing(catalog: Drawing[], rkey: string): Neighbours {
 }
 
 /** Builds the sorted catalogue from the notebook's `app.bsky.feed.post` records. */
-export function buildCatalog(records: RepoRecord<PostRecord>[], nombres: NombreTag[]): Drawing[] {
+export function buildCatalog(records: RepoRecord<PostRecord>[], names: NameTag[]): Drawing[] {
   return records
     .filter((r) => typeof r?.uri === "string" && isDrawing(r.value))
     .map((r) => ({
@@ -78,7 +78,7 @@ export function buildCatalog(records: RepoRecord<PostRecord>[], nombres: NombreT
       uri: r.uri,
       cid: r.cid,
       record: r.value,
-      nombre: attributeName(r.value, nombres),
+      name: attributeName(r.value, names),
     }))
     .sort(compareDrawings);
 }

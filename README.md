@@ -33,7 +33,7 @@ Todo está en [`src/config.ts`](src/config.ts):
 | `appviewUrl` | AppView. Puede ser `APPVIEW_BLUESKY` (`https://public.api.bsky.app`) o `APPVIEW_BLACKSKY` (`https://api.blacksky.community`). Basta con cambiar este campo para cambiar de AppView. |
 | `lang` | Idioma de la interfaz. Hoy solo existe `gl`, que es también el que se usa si el idioma no tiene diccionario. |
 | `strings` | Opcional: cadenas que sustituyen a las del diccionario (`src/lib/i18n.ts`), por ejemplo `{ genericName: "a casa" }`. Las de número llevan sus formas de plural: `{ likes: { one: "…{n}…", other: "…{n}…" } }`. |
-| `nombres` | Lista de `{ tag, nombre }`. El tag va sin `#` y no distingue mayúsculas ni tildes compuestas o descompuestas. |
+| `names` | Lista de `{ tag, name }`. El tag va sin `#` y no distingue mayúsculas ni tildes compuestas o descompuestas. |
 
 **Ahora mismo `src/config.ts` apunta a la cuenta de pruebas `usoritual.com`.** Cambia `did` y `pdsUrl` cuando exista la cuenta definitiva.
 

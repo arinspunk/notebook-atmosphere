@@ -82,7 +82,7 @@ export function renderReply(post: PostView, config: Config, i18n: I18n, now?: nu
   const own = post.author?.did === config.did;
   const record = post.record ?? {};
   const name = own
-    ? (attributeName(record, config.nombres) ?? i18n.t("genericName"))
+    ? (attributeName(record, config.names) ?? i18n.t("genericName"))
     : post.author?.displayName?.trim() || post.author?.handle || "";
   const segments = own ? cleanCadernoSegments(record) : facetSegments(record);
   const text = segments.length ? el("p", { class: "reply__text" }, renderSegments(segments)) : null;
@@ -157,7 +157,7 @@ export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win
     renderByline({
       tag: "p",
       className: "post__byline byline byline--large",
-      name: drawing.nombre ?? i18n.t("genericName"),
+      name: drawing.name ?? i18n.t("genericName"),
       iso: drawing.record.createdAt,
       i18n,
       now,

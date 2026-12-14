@@ -34,14 +34,14 @@ const CONFIG: Config = {
   pdsUrl: "https://pds.example",
   appviewUrl: "https://appview.example",
   lang: "gl",
-  nombres: [
-    { tag: "naia", nombre: "Naia" },
-    { tag: "leon", nombre: "León" },
+  names: [
+    { tag: "naia", name: "Naia" },
+    { tag: "leon", name: "León" },
   ],
 };
 const i18n = createI18n("gl");
 const NOW = Date.parse("2026-11-18T23:00:00Z");
-const catalog = buildCatalog((pdsPosts as { records: RepoRecord<PostRecord>[] }).records, CONFIG.nombres);
+const catalog = buildCatalog((pdsPosts as { records: RepoRecord<PostRecord>[] }).records, CONFIG.names);
 const NAIA = catalog.find((d) => d.rkey === "3n2hlsmfo5k2w")!;
 const rootPost = (): PostView => structuredClone((drawingBsky as { thread: { post: PostView } }).thread.post);
 
@@ -1084,7 +1084,7 @@ describe("index (6.4)", () => {
       rkey: `r${i}`,
       uri: `at://${DID}/app.bsky.feed.post/r${i}`,
       record: { createdAt: new Date(NOW - i * 86400_000).toISOString() },
-      nombre: i % 2 ? "Naia" : null,
+      name: i % 2 ? "Naia" : null,
     }));
 
   test("name and date at once; 30 drawings make 2 getPosts requests", async () => {

@@ -10,7 +10,7 @@ const CONFIG: Config = {
   pdsUrl: "https://pds.example",
   appviewUrl: "https://appview.example",
   lang: "gl",
-  nombres: [],
+  names: [],
 };
 const header = (init?: RequestInit) => new Headers(init?.headers).get("atproto-accept-labelers");
 

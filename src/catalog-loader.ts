@@ -13,7 +13,7 @@ export type CatalogState = { state: "ok"; drawings: Drawing[] } | { state: "erro
 export async function loadCatalog(config: Config, fetchFn: FetchFn): Promise<CatalogState> {
   try {
     const records = await listAllRecords<PostRecord>(fetchFn, config.pdsUrl, config.did, "app.bsky.feed.post");
-    return { state: "ok", drawings: buildCatalog(records, config.nombres) };
+    return { state: "ok", drawings: buildCatalog(records, config.names) };
   } catch (error) {
     return { state: "error", error };
   }

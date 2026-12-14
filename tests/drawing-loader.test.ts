@@ -100,7 +100,7 @@ describe("resolveContinuations", () => {
 });
 
 describe("loadDrawing", () => {
-  const config = (appviewUrl: string): Config => ({ did: DID, pdsUrl: "https://pds.example", appviewUrl, lang: "gl", nombres: [] });
+  const config = (appviewUrl: string): Config => ({ did: DID, pdsUrl: "https://pds.example", appviewUrl, lang: "gl", names: [] });
 
   function server(thread: unknown, opts: { likesDown?: boolean; threadgate?: Response } = {}) {
     return mockFetch((url) => {
@@ -156,7 +156,7 @@ describe("loadDrawing", () => {
 });
 
 describe("memoDrawings (2.1)", () => {
-  const config: Config = { did: DID, pdsUrl: "https://pds.example", appviewUrl: "https://appview.example", lang: "gl", nombres: [] };
+  const config: Config = { did: DID, pdsUrl: "https://pds.example", appviewUrl: "https://appview.example", lang: "gl", names: [] };
   const RKEY = "3n2hlsmfo5k2w";
   const T0 = Date.parse("2026-11-17T10:00:00Z");
 
