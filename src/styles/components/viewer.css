@@ -83,8 +83,8 @@ html:has(.viewer[open]) {
   inset-inline-end: var(--space-4);
   display: grid;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);

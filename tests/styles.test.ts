@@ -381,7 +381,7 @@ describe("swipe hint in the bar (swipe-navigation 3.1)", () => {
     expect(rule(".pager__link", coarse)).toMatch(/background-size:\s*var\(--pager-bar-icon-size\)/);
     expect(rule(".pager__link", coarse)).not.toMatch(/(inline|block)-size|width|height/);
     expect(rem(resolveToken(props, "pager-bar-icon-size"))).toBeLessThan(rem(resolveToken(props, "pager-arrow-size")));
-    expect(rem(resolveToken(props, "pager-arrow-size")) * 16).toBeGreaterThanOrEqual(44);
+    expect(rem(resolveToken(props, "pager-arrow-size"))).toBeGreaterThanOrEqual(rem(resolveToken(props, "touch-target")));
   });
 
   test("the hint uses a text colour, never the decorative accent", () => {
@@ -533,7 +533,80 @@ describe("pager breakpoint (page-navigation 3.2)", () => {
     expect(expected(bigger)).not.toBe(breakpoints(readProjectFile("src/styles/components/pager.css"))[0]);
   });
 
-  test("each arrow is a touch target of at least 44 px", () => {
-    expect(rem(cssCustomProperties(themeCss), "pager-arrow-size") * 16).toBeGreaterThanOrEqual(44);
+  test("each arrow is at least a touch target", () => {
+    const p = cssCustomProperties(themeCss);
+    expect(rem(p, "pager-arrow-size")).toBeGreaterThanOrEqual(rem(p, "touch-target"));
+  });
+});
+
+/** Spacing tokens that must take their value from the `--space-*` scale. */
+const SCALE_SPACING = ["sheet-padding", "note-padding", "note-padding-block", "note-overlap", "note-indent", "note-nudge", "note-shift"];
+
+/** Spacing tokens whose raw value (before resolving) does not use a step of the scale. */
+function offScale(theme: string): string[] {
+  const props = cssCustomProperties(theme);
+  return SCALE_SPACING.filter((name) => !/var\(--space-\d+\)/.test(props.get(name) ?? ""));
+}
+
+/** Margins in `css` with a bare length (px or rem) instead of a token. */
+function bareMargins(css: string): string[] {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...clean.matchAll(/(margin[\w-]*):\s*([^;]+);/g)]
+    .filter((m) => /(^|[\s(,*-])\d*\.?\d+(px|rem)\b/.test(m[2]!))
+    .map((m) => `${m[1]}: ${m[2]!.trim()}`);
+}
+
+describe("theme values from the scale (theme-values-from-scale)", () => {
+  test("the spacing tokens use the space scale", () => {
+    expect(offScale(themeCss)).toEqual([]);
+  });
+
+  test("the check catches a spacing token with a literal", () => {
+    expect(offScale(themeCss.replace(/--note-padding:[^;]+;/, "--note-padding: 1.875rem;"))).toEqual(["note-padding"]);
+  });
+
+  test("replies.css moves the stuck notes with tokens, not bare lengths", () => {
+    expect(repliesCss.trim()).not.toBe("");
+    expect(bareMargins(repliesCss)).toEqual([]);
+    expect(bareMargins(repliesCss.replace("calc(-1 * var(--note-nudge))", "-20px"))).toEqual(["margin-left: -20px"]);
+  });
+});
+
+describe("derived tokens (theme-values-from-scale)", () => {
+  /** Problems with the tokens that must reference the ones they derive from. */
+  const underived = (theme: string): string[] => {
+    const props = cssCustomProperties(theme);
+    const out: string[] = [];
+    if (props.get("color-text") !== "var(--color-ink)") out.push("color-text");
+    const line = props.get("note-line") ?? "";
+    if (!line.includes("var(--note-font-size)") || !line.includes("var(--line-height-normal)")) out.push("note-line");
+    return out;
+  };
+
+  test("--color-text is the ink and --note-line comes from the note's font size", () => {
+    expect(underived(themeCss)).toEqual([]);
+  });
+
+  test("the check catches a text colour written as a hex value again", () => {
+    expect(underived(themeCss.replace("--color-text: var(--color-ink);", "--color-text: #311212;"))).toEqual(["color-text"]);
+  });
+});
+
+describe("touch target (theme-values-from-scale)", () => {
+  const viewerCss = readProjectFile("src/styles/components/viewer.css");
+  /** Whether `.viewer__close` takes its minimum size from --touch-target. */
+  const closeUsesTarget = (css: string): boolean => {
+    const close = rule(css, ".viewer__close") ?? "";
+    return /min-width:\s*var\(--touch-target\)/.test(close) && /min-height:\s*var\(--touch-target\)/.test(close);
+  };
+
+  test("--touch-target is at least 44 px", () => {
+    expect(rem(themeCss, "touch-target") * 16).toBeGreaterThanOrEqual(44);
+  });
+
+  test("the viewer's close button is at least a touch target, and the check catches a literal", () => {
+    expect(viewerCss.trim()).not.toBe("");
+    expect(closeUsesTarget(viewerCss)).toBe(true);
+    expect(closeUsesTarget(viewerCss.replace("min-width: var(--touch-target)", "min-width: 44px"))).toBe(false);
   });
 });

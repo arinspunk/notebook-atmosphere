@@ -113,7 +113,7 @@
 
 .replies__followups > .reply:nth-child(even) {
   rotate: calc(-1 * var(--note-tilt));
-  margin-left: -20px;
+  margin-left: calc(-1 * var(--note-nudge));
 }
 
 .replies__followups > .reply:nth-child(3n + 1) {

@@ -1,28 +1,34 @@
 /*
- * Tokens de diseño. Es el primer fichero que hay que tocar para cambiar el
- * aspecto del sitio.
+ * Design tokens. This is the first file to touch to change how the site
+ * looks.
  *
- * Valores del diseño de Figma (componente `Post`). Lo que aún no está
- * diseñado (respuestas, pager, índice) usa estos mismos tokens.
+ * Values from the Figma design (component `Post`). What is not designed yet
+ * (replies, pager, index) uses these same tokens.
  *
- * Los colores se nombran por función, no por tono, y los componentes solo
- * usan estos tokens. Para un modo oscuro basta con redefinir los colores en
- * un bloque `@media (prefers-color-scheme: dark) { :root { … } }`.
+ * Colours are named by role, not by hue, and the components use only these
+ * tokens. For a dark mode, it is enough to redefine the colours in a
+ * `@media (prefers-color-scheme: dark) { :root { … } }` block.
+ *
+ * Where a value comes from (theme-values-from-scale): a spacing takes a step
+ * of the --space-* scale, and a value that follows from other tokens
+ * references them. A literal is kept only when the number comes from
+ * elsewhere (an image's geometry, an object's size, a duration), and its
+ * comment says where.
  */
 
 :root {
-  /* Color: por función, no por tono. Un test comprueba el contraste. */
-  --color-bg: #FFD6D6; /* fondo de la página */
-  --color-surface: #fff; /* la hoja */
-  --color-text: #311212;
+  /* Colour: by role, not by hue. A test checks the contrast. */
+  --color-bg: #FFD6D6; /* the page background */
+  --color-surface: #fff; /* the sheet */
+  --color-text: var(--color-ink);
   --color-text-muted: #555;
   --color-ink: #311212;
   --color-link: var(--color-ink);
   --color-focus: var(--color-ink);
-  --color-accent: #84fefc; /* solo decoración: no llega a 4,5:1 sobre los fondos */
+  --color-accent: #84fefc; /* decorative only: below 4.5:1 on the backgrounds */
   --color-bg-drawings: #fba5a5; /* decorative only: the children's drawings in the page background; never text or focus */
-  --color-border: rgba(8, 0, 55, .5);
-  --color-backdrop: rgba(8, 0, 55, 0.8); /* dark ink behind the viewer; never for text */
+  --color-border: color-mix(in srgb, var(--color-ink) 50%, transparent); /* the ink at 50 %: the viewer's image border */
+  --color-backdrop: color-mix(in srgb, var(--color-ink) 80%, transparent); /* the ink at 80 %, behind the viewer; never for text */
 
   /*
    * Sticky notes of the replies (Figma component `Post it`), in a cycle by
@@ -40,7 +46,7 @@
   --color-note-4: #feb7ec; /* pink */
   --color-note-4-ink: #29001f;
 
-  /* Sombras */
+  /* Shadows */
   --shadow-sheet: -1px 7px 4px -5px rgb(0 0 0 / 0.3);
   /*
    * The drawing's sheet: right and down, like the mockup, and none of it past
@@ -54,18 +60,18 @@
   --shadow-note: -1px 14px 10px -7px rgb(0 0 0 / .35);
   --shadow-bar: 0 -2px 6px rgb(0 0 0 / 0.12); /* above the bottom bar of arrows */
 
-  /* Tipografía. "Caderno Letra" es Andika (SIL, OFL) recortada: ver fonts.css. */
+  /* Typography. "Caderno Letra" is Andika (SIL, OFL), subset: see fonts.css. */
   --font-body: "Caderno Letra", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-body);
-  --font-size-sm: 0.9375rem; /* 15 px: contadores */
+  --font-size-sm: 0.9375rem; /* 15 px: counters */
   --font-size-md: 1rem;
-  --font-size-lg: 1.25rem; /* 20 px: texto y autoría del dibujo */
+  --font-size-lg: 1.25rem; /* 20 px: the drawing's text and byline */
   --font-size-xl: 2rem;
   --line-height-tight: 1.2;
   --line-height-normal: 1.5;
-  --line: 1.875rem; /* 30 px: interlineado del dibujo y paso de las anillas */
+  --line: 1.875rem; /* 30 px: the drawing's line height and the rings' step. A literal, not --font-size-lg × 1.5: the ring tiles (tooling/sheet.py) are cut to this height */
 
-  /* Espacios */
+  /* Spacing scale */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -87,16 +93,17 @@
   --space-19: 8.5rem;
   --space-20: 9rem;
 
-  /* Radios */
+  /* Radii */
   --radius-sm: 2px;
   --radius-md: 4px;
   --radius-full: 100%;
 
-  /* Medidas */
+  /* Sizes and durations */
   --measure: 40rem;
   --measure-full: calc(1600 / 16 * 1rem);
   --bg-drawings-min-width: 48rem; /* the background drawings are never narrower: on a phone they are cropped, not shrunk */
   --thumb-size: 6em;
+  --touch-target: 2.75rem; /* 44 px: the smallest box anything you tap may have */
   --viewer-gap: var(--space-4); /* space around the image in the viewer */
   --viewer-duration: 180ms; /* opening transition of the viewer */
   --page-turn-duration: 550ms; /* the sheet turning between drawings (page-turn.css) */
@@ -105,10 +112,10 @@
   --note-stick-stagger: 90ms; /* between replies that come into view together */
   --note-stick-cascade: 180ms; /* between a note and the next one stuck on it */
 
-  /* Hoja del dibujo */
+  /* The drawing's sheet */
   --sheet-width: 29.25rem; /* 468 px */
   --sheet-height: 42.1875rem; /* 675 px */
-  --sheet-padding: var(--space-5);
+  --sheet-padding: var(--space-5); /* 24 px inside the drawing's sheet and the index sheet */
   /*
    * The loose page and its wire rings (spiral-notebook-sheet). The tile sizes,
    * the overhang, the hinge and the offset come from tooling/sheet.py, which
@@ -123,21 +130,22 @@
 
   /* Sticky notes of the replies */
   --note-size: 22.5rem; /* 360 px: side of the note */
-  --note-padding: 1.875rem; /* 30 px at the sides */
-  --note-padding-block: 1.5rem; /* 24 px at the top and bottom, so 300 characters fit */
+  --note-padding: var(--space-5); /* 24 px at the sides */
+  --note-padding-block: var(--space-5); /* 24 px at the top and bottom, so 300 characters fit; that fit depends on --space-5 */
   --note-font-size: 1.125rem; /* 18 px */
-  --note-line: 1.6875rem; /* 27 px */
-  --note-indent: 4rem; /* indent of replies to a reply */
-  --note-overlap: 1.25rem; /* 20 px over the note before; must stay below --note-padding-block (tested) */
+  --note-line: calc(var(--note-font-size) * var(--line-height-normal)); /* 27 px */
+  --note-indent: var(--space-10); /* indent of replies to a reply */
+  --note-overlap: var(--space-4); /* 16 px over the note before; must stay below --note-padding-block (tested) */
+  --note-nudge: var(--space-4); /* 16 px: even replies to a reply move this far to the left */
   --note-tilt: 1deg;
-  --note-shift: min(1.5rem, 4vw); /* zigzag offset */
+  --note-shift: min(var(--space-5), 4vw); /* zigzag offset */
 
   /*
    * Arrows of the pager (pager.css). The breakpoint where they move beside
    * the sheet is written in pager.css from these tokens and --sheet-width;
    * a test recomputes it.
    */
-  --pager-arrow-size: 3rem; /* 48 px: side of each arrow's touch target, at least 44 px */
+  --pager-arrow-size: 3rem; /* 48 px: side of each arrow's box, at least --touch-target */
   --pager-gap: var(--space-4); /* between the sheet and each arrow */
   --pager-lift: var(--space-10); /* from the bottom of the sheet to the bottom of the arrows */
   --pager-bar-padding: var(--space-2); /* around the arrows in the bottom bar */
