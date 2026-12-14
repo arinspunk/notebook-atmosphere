@@ -104,7 +104,14 @@ python3 tooling/fonts.py tooling/fonts-src
 
 Los TTF no se versionan (`*.ttf` en `.gitignore`) ni se publican. Si cambias el recorte en `tooling/fonts.py`, cambia también `unicode-range` en `fonts.css`.
 
-**La hoja de cuaderno:** `.post` es una caja blanca normal que crece con el contenido; sombra y bordes los pone CSS. Las anillas son `src/assets/images/notebook-rings.png`, una tira de **un periodo** de la hoja de Figma (capa `folha`), exportada a 2x y ajustada a 60 px de alto para que se repita cada 30 px, el mismo interlineado del texto. Sus agujeros son transparentes y el fondo blanco empieza donde acaba la tira, así que por ellos se ve el fondo de la página. No se usa la hoja entera (`docs/design/notebook-page.png`) porque al repetirla se cortan las anillas y se repite la sombra.
+**The notebook sheet:** `.post` is the loose page, a plain white box that grows with its content; CSS draws its corners and shadow. Its left strip is `src/assets/images/sheet-holes.png`, **one period** of the page with its hole and slot lines transparent, so the page background shows through them. The wire rings are a separate element, `.post__rings`, painted with `src/assets/images/sheet-rings.png`, so they stay still while the page turns. Both tiles are 2x and 60 px tall, so they repeat every 30 px, the line height of the text, at the same offset (`--sheet-rings-offset`). They are cut from the author's mockups, which are not versioned, by `tooling/sheet.py`: it measures the step on each mockup, cuts one period around a hole, whitens the page (removing the export's cream fringe), separates the wire from the paper and prints the values for the `--sheet-*` tokens in `theme.css`. To regenerate them:
+
+```sh
+pip install pillow numpy
+python3 tooling/sheet.py "Claude outputs/notebook-page.png" "Claude outputs/notebook.png"
+```
+
+A test checks that each tile is twice its width token wide and twice `--line` tall. The whole mockups are not used as backgrounds because the sheet grows: repeating them would cut the rings and repeat the shadow.
 
 **The background drawings:** `src/assets/images/page-drawings.webp` is a mask: the site only uses its transparency, and CSS paints it with `--color-bg-drawings` (`layout.css`), so changing that token recolours the drawings. It is generated from the collage in black on white, which is not versioned, by `tooling/background.py`: white becomes transparent and the pencil greys partly transparent, it removes the paper and JPG noise and the specks, and saves it as WebP with alpha at its own width (at most 1920 px). The cleaning is deliberately light: anything stronger also erases real pencil. To regenerate it:
 

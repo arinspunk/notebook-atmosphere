@@ -42,7 +42,16 @@
 
   /* Sombras */
   --shadow-sheet: -1px 7px 4px -5px rgb(0 0 0 / 0.3);
-  --shadow-note: -1px 7px 4px -5px rgb(0 0 0 / 0.25);
+  /*
+   * The drawing's sheet: right and down, like the mockup, and none of it past
+   * the top or left edge. Safari places the snapshot of the page that lands in
+   * a page turn lower and further right by however far its shadow reaches past
+   * those edges, and it jumps back when the turn ends. WebKit counts a shadow
+   * as reaching ceil(1.4 x blur) + spread from where it is offset, so that must
+   * stay at most each offset (a test checks it).
+   */
+  --shadow-loose-page: 1rem 1.25rem 1.25rem -0.75rem rgb(0 0 0 / 0.5);
+  --shadow-note: -1px 14px 10px -7px rgb(0 0 0 / .35);
   --shadow-bar: 0 -2px 6px rgb(0 0 0 / 0.12); /* above the bottom bar of arrows */
 
   /* Tipografía. "Caderno Letra" es Andika (SIL, OFL) recortada: ver fonts.css. */
@@ -100,8 +109,17 @@
   --sheet-width: 29.25rem; /* 468 px */
   --sheet-height: 42.1875rem; /* 675 px */
   --sheet-padding: 2.1875rem;
-  --sheet-rings: 1.875rem; /* 30 px más a la izquierda para las anillas */
-  --sheet-rings-tile-width: 2.0625rem; /* 33 px: ancho de notebook-rings.png a 1x */
+  /*
+   * The loose page and its wire rings (spiral-notebook-sheet). The tile sizes,
+   * the overhang, the hinge and the offset come from tooling/sheet.py, which
+   * prints them when it cuts the tiles; a test ties the widths to the files.
+   */
+  --sheet-holes-width: 2.25rem; /* 36 px: sheet-holes.png at 1x, the page's left strip */
+  --sheet-rings-width: 3.875rem; /* 62 px: sheet-rings.png at 1x, overhang included */
+  --sheet-rings-overhang: 1.625rem; /* 26 px: how far the wire sticks out past the paper */
+  --sheet-hinge: 1.5rem; /* 24 px: from the paper's edge to the hole centres, the page-turn axis */
+  --sheet-rings-offset: 0.40625rem; /* 6.5 px: vertical offset of both tiles; at most what leaves no cut ring above the first hole */
+  --sheet-radius: 1.875rem; /* 30 px: corners of the page's free side */
 
   /* Sticky notes of the replies */
   --note-size: 22.5rem; /* 360 px: side of the note */

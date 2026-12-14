@@ -731,6 +731,12 @@ describe("renderDrawing (6.2)", () => {
     expect(img.hasAttribute("style")).toBe(false); // el cuadrado y object-fit los da post.css
     expect(el.querySelector(".post__text")?.textContent).toBe("Prova de desenho");
     expect(el.querySelector(".post__byline strong")?.textContent).toBe("Naia");
+    // The rings: one, the sheet's first child, empty and hidden from assistive technology (spiral-notebook-sheet 2.1).
+    const rings = el.querySelectorAll(".post__rings");
+    expect(rings.length).toBe(1);
+    expect(el.querySelector(".post")!.firstElementChild).toBe(rings[0]);
+    expect(rings[0]!.textContent).toBe("");
+    expect(rings[0]!.getAttribute("aria-hidden")).toBe("true");
     const time = el.querySelector("time")!;
     expect(time.textContent).toBe("há 2 d");
     expect(time.getAttribute("datetime")).toBe(new Date(NAIA.record.createdAt!).toISOString());
@@ -851,6 +857,8 @@ describe("pintado en dos fases (1.1)", () => {
   const shell = (drawing: Drawing = NAIA) => renderDrawingShell({ drawing, neighbours: findDrawing(catalog, drawing.rkey), config: CONFIG, i18n, now: NOW });
   /** The sheet inside the `drawing` block. */
   const sheet = (s: ReturnType<typeof shell>) => s.element.querySelector(":scope > .drawing__sheet > .post")!;
+  /** The sheet's first child with content: the one after the decorative rings (spiral-notebook-sheet 2.1). */
+  const firstContent = (s: ReturnType<typeof shell>) => sheet(s).querySelector(":scope > .post__rings + *");
 
   test("image-viewer 4.3: the slot is reserved with the record's proportion before the image", () => {
     const setAttribute = vi.spyOn(Element.prototype, "setAttribute");
@@ -862,7 +870,7 @@ describe("pintado en dos fases (1.1)", () => {
     expect(setAttribute.mock.calls.filter(([name]) => name === "style")).toEqual([]); // only CSSOM
     setAttribute.mockRestore();
     expect(fig.querySelector("img")).toBeNull();
-    expect(sheet(s).firstElementChild).toBe(fig); // el texto va debajo y no se desplaza
+    expect(firstContent(s)).toBe(fig); // el texto va debajo y no se desplaza
     expect(s.element.querySelector(".post__text")?.textContent).toBe("Prova de desenho");
     expect(s.element.querySelector(".post__byline strong")?.textContent).toBe("Naia");
     expect(s.element.querySelector("nav a[rel=prev]")).not.toBeNull();
@@ -907,7 +915,7 @@ describe("pintado en dos fases (1.1)", () => {
     delete embed.images[0]!.aspectRatio;
     for (const e of [embed, { $type: "app.bsky.embed.images", images: [{ aspectRatio: { width: 0, height: "x" } }] }]) {
       const s = shell({ ...NAIA, record: { ...NAIA.record, embed: e } });
-      expect(sheet(s).firstElementChild?.tagName).toBe("FIGURE");
+      expect(firstContent(s)?.tagName).toBe("FIGURE");
       s.fill(rootPost(), []);
       expect(s.element.querySelectorAll("figure")).toHaveLength(1);
       expect(s.element.querySelector("figure img")?.getAttribute("alt")).toBe("umha chispa de auto-colantes desenhados a mao");
@@ -920,7 +928,7 @@ describe("pintado en dos fases (1.1)", () => {
       expect(s.element.querySelector("figure")).toBeNull();
       s.fill(rootPost(), []);
       expect(s.element.querySelector("figure img")?.getAttribute("alt")).toBe("umha chispa de auto-colantes desenhados a mao");
-      expect(sheet(s).firstElementChild?.tagName).toBe("FIGURE");
+      expect(firstContent(s)?.tagName).toBe("FIGURE");
     }
   });
 
@@ -934,7 +942,7 @@ describe("pintado en dos fases (1.1)", () => {
     expect(fig.querySelector("img")?.alt).toBe("umha chispa de auto-colantes desenhados a mao");
     expect([...s.element.children].map((c) => c.classList[0])).toEqual(["drawing__sheet", "replies"]);
     expect([...s.element.firstElementChild!.children].map((c) => c.classList[0])).toEqual(["post", "pager"]);
-    expect([...sheet(s).children].map((c) => c.classList[0])).toEqual(["post__media", "post__text", "post__byline", "post__stat"]);
+    expect([...sheet(s).children].map((c) => c.classList[0])).toEqual(["post__rings", "post__media", "post__text", "post__byline", "post__stat"]);
   });
 
   test("reply-notes: the drawing block holds the sheet and, after it, the replies", () => {
@@ -963,7 +971,7 @@ describe("pintado en dos fases (1.1)", () => {
     s.fail();
     expect([...s.element.children].map((c) => c.className)).toEqual(["drawing__sheet"]);
     expect(s.element.querySelector("figure")).toBeNull();
-    expect(sheet(s).firstElementChild?.textContent).toBe("Não foi possível carregar este desenho.");
+    expect(firstContent(s)?.textContent).toBe("Não foi possível carregar este desenho.");
     expect(s.element.querySelector(".post__text")?.textContent).toBe("Prova de desenho");
     expect(s.element.querySelector(".post__byline strong")?.textContent).toBe("Naia");
     expect(s.element.querySelector("nav a[rel=prev]")).not.toBeNull(); // the arrows stay

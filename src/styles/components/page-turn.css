@@ -4,10 +4,16 @@
  * transition's pseudo-elements. `src/ui/page-turn.ts` sets `data-page-turn`
  * on <html> only while a turn runs, so the names exist only then.
  *
- * - The sheet turns around the axis of its rings. Towards an older drawing,
- *   the old sheet turns away on top, showing its blank back past edge-on,
- *   and uncovers the new one; towards a newer one, the new sheet comes back
- *   from edge-on (-90deg) and lands on top of the old one.
+ * - The loose page turns around the wire of its rings. Towards an older
+ *   drawing, the old page turns away on top, showing its blank back past
+ *   edge-on, and uncovers the new one; towards a newer one, the new page
+ *   comes back from edge-on (-90deg) and lands on top of the old one.
+ * - The rings never turn (spiral-notebook-sheet, decision 1): `post__rings`
+ *   has a name of its own, so it is captured apart from the page, and its
+ *   group stays still above the page's. Old and new rings are the same
+ *   pattern, top-aligned, so where they overlap they look like one. Towards
+ *   an older drawing the old rings fade out with the old page's back, so on
+ *   a shorter new page no rings are left hanging below it.
  * - The notes never turn: the old ones fade out as the turn starts. The new
  *   ones are hidden until the turn ends and then stick on (replies.css,
  *   notes-stick-bounce), so their snapshot is not animated here.
@@ -20,6 +26,10 @@
 
 :root[data-page-turn] .post {
   view-transition-name: sheet;
+}
+
+:root[data-page-turn] .post__rings {
+  view-transition-name: rings;
 }
 
 :root[data-page-turn] .replies {
@@ -57,6 +67,33 @@
   perspective: 200rem;
 }
 
+/* The rings stay where they are, above the turning page. */
+:root[data-page-turn]::view-transition-group(rings) {
+  z-index: 1;
+  animation: none;
+}
+
+:root[data-page-turn]::view-transition-old(rings),
+:root[data-page-turn]::view-transition-new(rings) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+:root[data-page-turn="older"]::view-transition-old(rings) {
+  animation: page-turn-rings-away var(--page-turn-duration) linear both;
+}
+
+/* In step with the end of page-turn-away: the old page's back fades out from 65 %. */
+@keyframes page-turn-rings-away {
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
 /* The new page, opaque, covers the old one at once. */
 :root[data-page-turn]::view-transition-old(root),
 :root[data-page-turn]::view-transition-new(root) {
@@ -66,7 +103,7 @@
 /* The sheet that does not turn stays still and opaque: no default cross-fade. */
 :root[data-page-turn]::view-transition-old(sheet),
 :root[data-page-turn]::view-transition-new(sheet) {
-  transform-origin: calc(var(--sheet-rings) / 2) 50%;
+  transform-origin: var(--sheet-hinge) 50%; /* the wire, through the hole centres */
   mix-blend-mode: normal;
   animation: none;
 }
@@ -151,6 +188,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-page-turn="older"]::view-transition-old(sheet),
   :root[data-page-turn="newer"]::view-transition-new(sheet),
+  :root[data-page-turn="older"]::view-transition-old(rings),
   :root[data-page-turn]::view-transition-old(notes) {
     animation: none;
   }

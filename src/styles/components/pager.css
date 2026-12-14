@@ -81,18 +81,20 @@
 }
 
 /*
- * Beside the sheet. 39.25rem = --sheet-width + 2 × (--pager-arrow-size +
- * --pager-gap) + 2 × --space-4 (the page gutters); custom properties cannot
- * go in a media query, so a test checks this number against the tokens.
+ * Beside the sheet. 40.875rem = --sheet-width + --sheet-rings-overhang +
+ * 2 × (--pager-arrow-size + --pager-gap) + 2 × --space-4 (the page gutters);
+ * custom properties cannot go in a media query, so a test checks this number
+ * against the tokens. The box spans rings and paper, centred like them
+ * (drawing.css), so the "previous" arrow keeps its gap from the wire.
  */
-@media (width >= 39.25rem) {
+@media (width >= 40.875rem) {
   .pager {
     position: absolute;
     inset-inline: auto;
     inset-block-end: var(--pager-lift);
     left: 50%;
     z-index: auto;
-    width: calc(var(--sheet-width) + 2 * (var(--pager-arrow-size) + var(--pager-gap)));
+    width: calc(var(--sheet-width) + var(--sheet-rings-overhang) + 2 * (var(--pager-arrow-size) + var(--pager-gap)));
     padding: 0;
     background: none;
     box-shadow: none;

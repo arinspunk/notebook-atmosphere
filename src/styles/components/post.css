@@ -1,32 +1,51 @@
 /*
- * Bloque `post`: la página de un dibujo, como una hoja de cuaderno de espiral
- * (componente `Post` de Figma).
+ * Block `post`: the page of a drawing, the loose page of a spiral notebook
+ * (spiral-notebook-sheet).
  *
- * La hoja es una caja normal que crece con el contenido. Las anillas son una
- * tira de un periodo (notebook-rings.png, a 2x) que se repite en vertical cada
- * `--line`; sus agujeros son transparentes. Por eso el fondo blanco empieza
- * donde acaba la tira: debajo de ella solo pinta la tira, y por los agujeros
- * se ve el fondo de la página.
+ * The page is a plain box that grows with its content. Its left strip is one
+ * period of the page (sheet-holes.png, at 2x), repeated down every `--line`;
+ * its hole and slot lines are transparent, and the white paper starts where
+ * the strip ends, so the page background shows through them. The shadow is
+ * outside the border box, so it never shows through the holes.
+ *
+ * The wire rings are `post__rings`, a child so they share the page's tilt,
+ * but with a transition name of their own while the page turns, so they stay
+ * still in front of it (page-turn.css).
  */
 
 .post {
+  position: relative; /* for the rings */
   display: flex;
   flex-direction: column;
   max-width: var(--sheet-width);
   min-height: var(--sheet-height);
   margin-inline: auto;
   padding: var(--sheet-padding);
-  padding-inline-start: calc(var(--sheet-padding) + var(--sheet-rings));
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sheet);
+  padding-inline-start: calc(var(--sheet-padding) + var(--sheet-holes-width));
+  border-radius: var(--radius-sm) var(--sheet-radius) var(--sheet-radius) var(--radius-sm); /* rounded on the free side */
+  box-shadow: var(--shadow-loose-page);
   background:
-    url("../../assets/images/notebook-rings.png") left 0 top 0.625rem / var(--sheet-rings-tile-width) var(--line) repeat-y,
+    url("../../assets/images/sheet-holes.png") left 0 top var(--sheet-rings-offset) / var(--sheet-holes-width) var(--line) repeat-y,
     linear-gradient(
       to right,
-      transparent var(--sheet-rings-tile-width),
-      var(--color-surface) var(--sheet-rings-tile-width)
+      transparent var(--sheet-holes-width),
+      var(--color-surface) var(--sheet-holes-width)
     );
   transform: rotate(-1deg);
+}
+
+/*
+ * The rings, from the top to the bottom of the page, sticking out
+ * `--sheet-rings-overhang` past its left edge. Same period and offset as the
+ * holes, so each knob sits in its hole however tall the page grows.
+ */
+.post__rings {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--sheet-rings-overhang));
+  inline-size: var(--sheet-rings-width);
+  background: url("../../assets/images/sheet-rings.png") left 0 top var(--sheet-rings-offset) / var(--sheet-rings-width) var(--line) repeat-y;
+  pointer-events: none;
 }
 
 /*

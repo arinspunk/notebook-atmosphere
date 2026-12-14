@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { contrastRatio, cssCustomProperties, parseHex, resolveToken } from "../tooling/contrast.ts";
-import { readCssDir, readProjectFile } from "./files.ts";
+import { readCssDir, readProjectBytes, readProjectFile } from "./files.ts";
 
 const themeCss = readProjectFile("src/styles/theme.css");
 const baseCss = readProjectFile("src/styles/base.css");
@@ -270,7 +270,7 @@ describe("page turn (page-turn-transition 3.1)", () => {
     expect(pageTurnCss.trim()).not.toBe("");
     const animations = [...pageTurnCss.matchAll(/animation:\s*([^;]+);/g)].map((m) => m[1]!.trim());
     const animated = animations.filter((a) => a !== "none");
-    expect(animated.length).toBe(3); // sheet away, sheet back, old notes out
+    expect(animated.length).toBe(4); // sheet away, sheet back, old rings out, old notes out
     for (const a of animated) expect(TOKENS.some((t) => a.includes(`var(--${t})`)), a).toBe(true);
     // The new notes are not animated here: they stick on after the turn (notes-stick-bounce).
     expect(pageTurnCss).toMatch(/::view-transition-new\(notes\)\s*\{\s*animation:\s*none;\s*\}/);
@@ -280,8 +280,19 @@ describe("page turn (page-turn-transition 3.1)", () => {
 
   test("the names exist only during a turn", () => {
     const named = [...pageTurnCss.matchAll(/([^{}]+)\{\s*view-transition-name:\s*([\w-]+)/g)].map((m) => [m[1]!.trim(), m[2]]);
-    expect(named.map(([, name]) => name)).toEqual(["sheet", "notes", "site-header", "pager"]);
+    expect(named.map(([, name]) => name)).toEqual(["sheet", "rings", "notes", "site-header", "pager"]);
     for (const [selector] of named) expect(selector).toMatch(/^:root\[data-page-turn\] /);
+  });
+
+  test("the rings do not move: their group and images have no animation, and the group is above the sheet (spiral-notebook-sheet 4.1)", () => {
+    expect(pageTurnCss).toMatch(/::view-transition-group\(rings\)\s*\{[^}]*z-index:\s*1;[^}]*animation:\s*none;/);
+    expect(pageTurnCss).toMatch(/::view-transition-old\(rings\),\s*:root\[data-page-turn\]::view-transition-new\(rings\)\s*\{[^}]*animation:\s*none;/);
+    // Towards an older drawing the old rings only fade, with the old page's back: no transform.
+    expect(pageTurnCss).toMatch(/\[data-page-turn="older"\]::view-transition-old\(rings\)\s*\{\s*animation:\s*page-turn-rings-away /);
+    const fade = /@keyframes page-turn-rings-away\s*\{([\s\S]*?)\n\}/.exec(pageTurnCss)?.[1] ?? "";
+    expect(fade).toMatch(/opacity/);
+    expect(fade).not.toMatch(/transform|rotate|translate|scale/);
+    expect(pageTurnCss).toMatch(/transform-origin:\s*var\(--sheet-hinge\) 50%/);
   });
 
   test("with reduced motion there is no animation", () => {
@@ -289,7 +300,7 @@ describe("page turn (page-turn-transition 3.1)", () => {
     expect(start).toBeGreaterThan(-1);
     const block = pageTurnCss.slice(start);
     expect(block).toMatch(/animation:\s*none/);
-    for (const part of ['[data-page-turn="older"]::view-transition-old(sheet)', '[data-page-turn="newer"]::view-transition-new(sheet)', "::view-transition-old(notes)"]) {
+    for (const part of ['[data-page-turn="older"]::view-transition-old(sheet)', '[data-page-turn="newer"]::view-transition-new(sheet)', '[data-page-turn="older"]::view-transition-old(rings)', "::view-transition-old(notes)"]) {
       expect(block, part).toContain(part);
     }
   });
@@ -380,6 +391,120 @@ describe("swipe hint in the bar (swipe-navigation 3.1)", () => {
   });
 });
 
+/** Value in px of a token in rem (16 px each). */
+function tokenPx(props: Map<string, string>, name: string): number {
+  const v = resolveToken(props, name);
+  const m = /^([\d.]+)rem$/.exec(v);
+  if (!m) throw new Error(`--${name} is not in rem: ${v}`);
+  return Number(m[1]) * 16;
+}
+
+/**
+ * What keeps `bytes` from being a sheet tile at 2x: a PNG with an alpha
+ * channel (colour type 4 or 6) that is `width` px wide and one period of the
+ * rings, `line` px, tall. Empty when it is right.
+ */
+function tileProblems(bytes: Uint8Array, width: number, line: number): string[] {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!signature.every((b, i) => bytes[i] === b) || String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR") return ["not a PNG"];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out: string[] = [];
+  if (view.getUint32(16) !== 2 * width) out.push(`width ${view.getUint32(16)}, expected ${2 * width}`);
+  if (view.getUint32(20) !== 2 * line) out.push(`height ${view.getUint32(20)}, expected ${2 * line}`);
+  if (![4, 6].includes(bytes[25]!)) out.push("no alpha");
+  return out;
+}
+
+describe("sheet tiles (spiral-notebook-sheet 1.2)", () => {
+  const props = cssCustomProperties(themeCss);
+  const line = tokenPx(props, "line");
+  const TILES = [
+    ["src/assets/images/sheet-holes.png", "sheet-holes-width"],
+    ["src/assets/images/sheet-rings.png", "sheet-rings-width"],
+  ] as const;
+
+  test("each tile is a PNG with alpha, twice its width token wide and twice --line tall", () => {
+    for (const [file, token] of TILES) {
+      const png = readProjectBytes(file);
+      expect(png.length, file).toBeGreaterThan(0);
+      expect(tileProblems(png, tokenPx(props, token), line), file).toEqual([]);
+    }
+  });
+
+  test("the rings tile is the overhang plus the holes tile wide", () => {
+    expect(tokenPx(props, "sheet-rings-width")).toBe(tokenPx(props, "sheet-rings-overhang") + tokenPx(props, "sheet-holes-width"));
+  });
+
+  test("the check catches a tile of the wrong height, a token off by 1 px and a file that is not a PNG", () => {
+    const png = readProjectBytes(TILES[0][0]);
+    const width = tokenPx(props, TILES[0][1]);
+    const taller = Uint8Array.from(png); // a copy of its own: a Buffer's slice shares a pooled ArrayBuffer
+    new DataView(taller.buffer).setUint32(20, 2 * line + 2);
+    expect(tileProblems(taller, width, line)).toEqual([`height ${2 * line + 2}, expected ${2 * line}`]);
+    expect(tileProblems(png, width + 1, line)).toEqual([`width ${2 * width}, expected ${2 * width + 2}`]);
+    expect(tileProblems(readProjectBytes("src/assets/images/page-drawings.webp"), width, line)).toEqual(["not a PNG"]);
+  });
+});
+
+describe("loose page and rings (spiral-notebook-sheet 2.2)", () => {
+  const postCss = readProjectFile("src/styles/components/post.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  /** Declarations of the rule whose selector is exactly `selector`. */
+  const rule = (selector: string) => {
+    const m = new RegExp(`(?:^|})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(postCss);
+    return m?.[1] ?? "";
+  };
+
+  test("both tiles repeat every --line at the same offset", () => {
+    expect(postCss.trim()).not.toBe("");
+    for (const [selector, tile, width] of [
+      [".post", "sheet-holes.png", "sheet-holes-width"],
+      [".post__rings", "sheet-rings.png", "sheet-rings-width"],
+    ] as const) {
+      const body = rule(selector);
+      const layer = new RegExp(`url\\("[^"]*${tile.replace(".", "\\.")}"\\)\\s+left 0 top var\\(--sheet-rings-offset\\)\\s*/\\s*var\\(--${width}\\) var\\(--line\\) repeat-y`);
+      expect(body, selector).toMatch(layer);
+    }
+  });
+
+  test("the rings stick out past the paper by the overhang, over the page's whole height", () => {
+    const body = rule(".post__rings");
+    expect(body).toMatch(/position:\s*absolute/);
+    expect(body).toMatch(/inset-block:\s*0/);
+    expect(body).toMatch(/inset-inline-start:\s*calc\(-1 \* var\(--sheet-rings-overhang\)\)/);
+    expect(body).toMatch(/pointer-events:\s*none/);
+    expect(rule(".post")).toMatch(/position:\s*relative/);
+  });
+
+  /**
+   * How far each layer of a box-shadow reaches past the top and left edges,
+   * as WebKit computes it: ceil(1.4 × blur) + spread from its offset.
+   */
+  const shadowOverflow = (shadow: string) =>
+    shadow.split(/,(?![^(]*\))/).map((layer) => {
+      const px = [...layer.matchAll(/(-?[\d.]+)(rem|px)\b/g)].map((m) => Number(m[1]) * (m[2] === "rem" ? 16 : 1));
+      const [x = 0, y = 0, blur = 0, spread = 0] = px;
+      const extent = Math.ceil(1.4 * blur) + spread;
+      return { top: extent - y, left: extent - x };
+    });
+
+  test("the page's shadow reaches past neither its top nor its left edge, or Safari's page turn jumps", () => {
+    const layers = shadowOverflow(resolveToken(cssCustomProperties(themeCss), "shadow-loose-page"));
+    expect(layers.length).toBeGreaterThan(0);
+    for (const { top, left } of layers) {
+      expect(top).toBeLessThanOrEqual(0);
+      expect(left).toBeLessThanOrEqual(0);
+    }
+    // The shadow that made Safari jump (14 px over the top, 18 px over the left) fails.
+    expect(shadowOverflow("0.75rem 1rem 1.5rem -0.25rem rgb(0 0 0 / 0.45)")).toEqual([{ top: 14, left: 18 }]);
+  });
+
+  test("the page has the mockup's corners and shadow", () => {
+    const body = rule(".post");
+    expect(body).toMatch(/border-radius:[^;]*var\(--sheet-radius\)/);
+    expect(body).toMatch(/box-shadow:\s*var\(--shadow-loose-page\)/);
+  });
+});
+
 describe("pager breakpoint (page-navigation 3.2)", () => {
   const rem = (props: Map<string, string>, name: string) => {
     const v = resolveToken(props, name);
@@ -387,15 +512,15 @@ describe("pager breakpoint (page-navigation 3.2)", () => {
     if (!m) throw new Error(`--${name} is not in rem: ${v}`);
     return Number(m[1]);
   };
-  /** Width where the sheet, both arrows with their gaps and the page gutters fit. */
+  /** Width where the sheet with its rings' overhang, both arrows with their gaps and the page gutters fit. */
   const expected = (theme: string) => {
     const p = cssCustomProperties(theme);
-    return rem(p, "sheet-width") + 2 * (rem(p, "pager-arrow-size") + rem(p, "pager-gap")) + 2 * rem(p, "space-4");
+    return rem(p, "sheet-width") + rem(p, "sheet-rings-overhang") + 2 * (rem(p, "pager-arrow-size") + rem(p, "pager-gap")) + 2 * rem(p, "space-4");
   };
   const breakpoints = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/@media\s*\(\s*width\s*>=\s*([\d.]+)rem\s*\)/g)].map((m) => Number(m[1]));
 
   test("pager.css and drawing.css use the breakpoint the tokens give", () => {
-    expect(expected(themeCss)).toBe(39.25);
+    expect(expected(themeCss)).toBe(40.875);
     for (const file of ["src/styles/components/pager.css", "src/styles/components/drawing.css"]) {
       const found = breakpoints(readProjectFile(file));
       expect(found, file).toEqual([expected(themeCss)]);

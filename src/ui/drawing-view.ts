@@ -145,9 +145,13 @@ export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win
   const recordRatio = recordAspectRatio(drawing.record);
   if (figure && recordRatio) setRatio(figure, recordRatio);
   const nav = renderNav(neighbours, i18n);
+  // The wire rings: empty and decorative, a child of the sheet so they share
+  // its tilt, but out of its page-turn snapshot (spiral-notebook-sheet, decision 1).
+  const rings = el("span", { class: "post__rings", "aria-hidden": "true" });
   const sheet = el(
     "article",
     { class: "post" },
+    rings,
     figure,
     segments.length ? el("p", { class: "post__text" }, renderSegments(segments)) : null,
     renderByline({
@@ -172,7 +176,7 @@ export function renderDrawingShell({ drawing, neighbours, config, i18n, now, win
   const replaceFigure = (node: HTMLElement | null) => {
     if (figure && node) figure.replaceWith(node);
     else if (figure) figure.remove();
-    else if (node) sheet.prepend(node);
+    else if (node) rings.after(node); // the rings stay the first child
     figure = node;
   };
 
