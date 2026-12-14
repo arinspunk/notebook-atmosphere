@@ -17,8 +17,8 @@ Toda clase que el sitio ponga en su HTML SHALL seguir la convención BEM (`bloqu
 - **WHEN** se muestra un dibujo con "Fiz feliz a 3 amigas"
 - **THEN** el texto visible es el mismo que antes del cambio de clases
 
-### Requirement: Bloques de la página de un dibujo
-The drawing page SHALL expose the `post` block with its elements: `rings` (the notebook's wire rings, decorative and hidden from assistive technology), `media` (the image slot), `image`, `text`, `byline` and `stat`. Each `stat` SHALL carry the `likes` or `shares` modifier. The navigation SHALL be the `pager` block, outside `post`, with one `link` per link, the `prev` and `next` modifiers, and a `label` element for each link's hidden text. The link to the index SHALL NOT be part of the `pager`; it is in the site header.
+### Requirement: Drawing page blocks
+The drawing page SHALL expose the `post` block with its elements: `rings` (the notebook's wire rings, decorative and hidden from assistive technology), `media` (the image slot), `image`, `text`, `byline` and `stat`. Each `stat` SHALL carry the `likes` or `shares` modifier.
 
 #### Scenario: Dibujo completo
 - **WHEN** a drawing with image, text, likes and neighbours on both sides is shown
@@ -120,16 +120,16 @@ Los colores, tipografías, tamaños, espacios y radios SHALL definirse una sola 
 - **WHEN** alguien cambia el valor del token de color de acento
 - **THEN** cambian todos los sitios que usan el acento sin editar ningún otro fichero
 
-### Requirement: La hoja del dibujo crece sin cortes
-La página de un dibujo SHALL mostrarse como una hoja de cuaderno con anillas de espiral en el borde izquierdo. Las anillas SHALL continuar con el mismo paso a lo largo de toda la hoja, sea cual sea su altura, sin saltos, sin repetir la sombra ni el borde de la hoja en mitad de ella. The sheet SHALL be a loose page whose left edge has punched holes and slots, through which the page background shows; wire rings SHALL go through the holes and stick out past the paper's left edge. Neither the rings nor the paper SHALL leave the screen or cause sideways scroll.
+### Requirement: The drawing's sheet grows without cuts
+The drawing page SHALL be shown as a notebook sheet with spiral rings on its left edge. The rings SHALL continue with the same step along the whole sheet, whatever its height, without jumps, and without repeating the sheet's shadow or edge in the middle of it.
 
 #### Scenario: Dibujo con texto corto
-- **WHEN** se muestra un dibujo con una línea de texto
-- **THEN** la hoja tiene anillas de arriba abajo, con el mismo paso
+- **WHEN** a drawing with one line of text is shown
+- **THEN** the sheet has rings from top to bottom, with the same step
 
 #### Scenario: Dibujo con texto largo
-- **WHEN** se muestra un dibujo cuyo texto ocupa 40 líneas
-- **THEN** la hoja crece a lo alto y las anillas siguen con el mismo paso hasta el final, sin cortes ni sombras intermedias
+- **WHEN** a drawing whose text takes 40 lines is shown
+- **THEN** the sheet grows taller and the rings go on with the same step down to the end, with no cuts and no shadows in between
 
 #### Scenario: Rings through the holes
 - **WHEN** a drawing is shown on a screen 1024 px wide
@@ -297,7 +297,7 @@ Going from one drawing to another SHALL turn the loose page around the wire of i
 - **THEN** the page turns as towards a newer drawing
 
 ### Requirement: What moves during the page turn
-During the page turn, the sticky notes SHALL NOT turn with the sheet: the old drawing's notes SHALL fade out as the turn starts, and the new drawing's notes SHALL NOT be shown until the turn ends, when those in view stick on with a bounce. The site header and the arrows SHALL stay in place, without turning or fading as a whole. The page around the sheet, with its background drawings, SHALL change at once, without a cross-fade. The rings SHALL stay in place, without turning or fading, in front of the turning page.
+During the page turn, the sticky notes SHALL NOT turn with the sheet: the old drawing's notes SHALL fade out as the turn starts, and the new drawing's notes SHALL NOT be shown until the turn ends, when those in view stick on with a bounce.
 
 #### Scenario: Both drawings have replies
 - **WHEN** the sheet turns from a drawing with notes to another drawing with notes that was prepared in advance
@@ -476,3 +476,45 @@ When the main pointer is a finger, the bottom bar SHALL show the dictionary's sw
 #### Scenario: End of the page with the hint
 - **WHEN** a visitor on a 360 px touch screen scrolls to the end of a drawing with replies
 - **THEN** the last reply is fully visible above the bar, hint included
+
+### Requirement: Pager block
+The navigation SHALL be the `pager` block, outside `post`, with one `link` per link, the `prev` and `next` modifiers, and a `label` element for each link's hidden text. The link to the index SHALL NOT be part of the `pager`; it is in the site header.
+
+#### Scenario: Link to the index
+- **WHEN** any drawing is shown
+- **THEN** the link to the index is in the site header and not inside `.pager`
+
+### Requirement: Loose page with rings through its holes
+The sheet SHALL be a loose page whose left edge has punched holes and slots, through which the page background shows. Wire rings SHALL go through the holes and stick out past the paper's left edge.
+
+#### Scenario: Background drawings through the holes
+- **WHEN** a drawing is shown over the children's drawings in the page background
+- **THEN** those drawings show through the holes and slots, and the wire covers the paper only where it passes over it
+
+### Requirement: The notebook fits the screen
+Neither the rings nor the paper SHALL leave the screen or cause sideways scroll.
+
+#### Scenario: Long sheet on a narrow screen
+- **WHEN** a drawing whose text takes 40 lines is shown on a screen 360 px wide
+- **THEN** from the top of the sheet to its bottom the rings stay on the screen, and the page has no sideways scroll
+
+### Requirement: Header and arrows stay during the page turn
+During the page turn, the site header and the arrows SHALL stay in place, without turning or fading as a whole.
+
+#### Scenario: Arrows beside the sheet
+- **WHEN** the sheet turns on a wide screen, with the arrows beside the sheet
+- **THEN** the site header and the arrows do not turn or fade with the sheet
+
+### Requirement: The page around the sheet changes at once
+During the page turn, the page around the sheet, with its background drawings, SHALL change at once, without a cross-fade.
+
+#### Scenario: Turn from the top of the page
+- **WHEN** the visitor activates an arrow without having scrolled
+- **THEN** the page around the sheet shows its new state from the start of the turn, with no fade between the old and the new one
+
+### Requirement: Rings during the page turn
+During the page turn, the rings SHALL NOT turn and SHALL stay in place, in front of the turning page. Towards an older drawing, the old rings SHALL fade out with the old page's back, so that no rings are left hanging below a shorter new page.
+
+#### Scenario: Turn to a shorter drawing
+- **WHEN** the sheet turns towards an older drawing whose sheet is much shorter
+- **THEN** when the turn ends there are no rings below the new sheet, and the rings over the new sheet never disappear during the turn

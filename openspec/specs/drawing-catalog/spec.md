@@ -69,8 +69,8 @@ Cada dibujo SHALL tener una URL estable basada en su rkey, que se pueda comparti
 - **WHEN** un visitante abre la URL de un rkey que no existe o no es un dibujo
 - **THEN** ve un mensaje de dibujo no encontrado y un enlace al índice
 
-### Requirement: Navegación al dibujo anterior y siguiente
-The drawing page SHALL offer a link to the immediately older drawing and a link to the immediately newer drawing, in the catalogue's order, following the order of a book: since the newest drawing comes first, moving forward goes to older drawings. The link to the older drawing SHALL be the "next" one, shown at the right, and the link to the newer drawing SHALL be the "previous" one, shown at the left. Their accessible names SHALL come from the dictionary ("Seguinte" and "Anterior" in Galician). A link without a destination SHALL NOT be shown.
+### Requirement: Previous and next drawing links
+The drawing page SHALL offer a link to the immediately older drawing and a link to the immediately newer drawing, in the catalogue's order, following the order of a book: since the newest drawing comes first, moving forward goes to older drawings. A link without a destination SHALL NOT be shown.
 
 #### Scenario: Dibujo intermedio
 - **WHEN** a drawing that is neither the newest nor the oldest is shown
@@ -166,3 +166,17 @@ A swipe SHALL NOT change the drawing when there is no drawing in that direction,
 #### Scenario: Viewer open
 - **WHEN** the image viewer is open and the visitor swipes across it
 - **THEN** the drawing does not change
+
+### Requirement: Next at the right, previous at the left
+The link to the older drawing SHALL be the "next" one, shown at the right, and the link to the newer drawing SHALL be the "previous" one, shown at the left.
+
+#### Scenario: Arrows in the bottom bar
+- **WHEN** an intermediate drawing is shown on a phone, with the arrows in the bar at the bottom
+- **THEN** the "previous" link is at the left end of the bar and the "next" link at the right end
+
+### Requirement: Names of the pager links from the dictionary
+The accessible names of the "next" and "previous" links SHALL come from the dictionary: "Seguinte" and "Anterior" in Galician.
+
+#### Scenario: Words changed in the dictionary
+- **WHEN** the dictionary's words for "next" and "previous" change
+- **THEN** the links' accessible names change with them, without editing the page's code
