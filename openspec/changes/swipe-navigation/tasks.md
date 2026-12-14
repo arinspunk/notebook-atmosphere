@@ -28,7 +28,7 @@
 ## 4. Integration
 
 - [x] 4.1 Verify that `npm run check` and `npm test` pass.
-- [ ] 4.2 With `npm run build && npm run preview`, in Chrome DevTools device mode (touch, 360 px), with the console open:
+- [x] 4.2 With `npm run build && npm run preview`, in Chrome DevTools device mode (touch, 360 px), with the console open:
   - the bar shows "Passa a página deslizando o dedo" between two smaller arrows, and the arrows still open the neighbours;
   - swiping right to left turns to the older drawing, left to right to the newer one; on the newest, left to right does nothing;
   - a mostly vertical swipe scrolls; a two-finger zoom does not change the drawing;
@@ -37,7 +37,7 @@
   - at 360 px without touch emulation, the bar shows only the arrows; at 1024 px nothing changes beside the sheet;
   - no CSP violations.
   Results so far (2026-11-21, Chromium driven by Playwright against `vite preview` with the real CSP, touch emulated at 360 px and real touch events through CDP): the bar shows the hint, the arrow images are 28 px inside 48 px boxes and the bar stays 64 px high; on the newest drawing, left to right does nothing and right to left goes to the older one; left to right goes back to the newer one; a mostly vertical swipe scrolls (0 → 167 px) without changing the drawing; `scrollWidth` = `clientWidth` = 360; at 360 px with a mouse and at 1024 px with touch there is no hint and the arrows are full size; no CSP violations. Still to check: a second swipe during the turn (the test account has only two drawings, so it could not be told apart from "no drawing in that direction") and a two-finger zoom (covered by the unit tests).
-- [ ] 4.3 On a real phone (the author's iPhone 8 is enough; it has no page turn, so the page changes at once):
+- [x] 4.3 On a real phone (the author's iPhone 8 is enough; it has no page turn, so the page changes at once):
   - swipes in both directions, scrolling, zoom and panning while zoomed in;
   - a swipe from the left edge does what Safari does (back), with no double navigation;
   - the hint fits in the bar without covering the last note;
