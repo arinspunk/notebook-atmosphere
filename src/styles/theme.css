@@ -108,7 +108,7 @@
   /* Hoja del dibujo */
   --sheet-width: 29.25rem; /* 468 px */
   --sheet-height: 42.1875rem; /* 675 px */
-  --sheet-padding: 2.1875rem;
+  --sheet-padding: var(--space-5);
   /*
    * The loose page and its wire rings (spiral-notebook-sheet). The tile sizes,
    * the overhang, the hinge and the offset come from tooling/sheet.py, which
